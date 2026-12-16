@@ -716,6 +716,7 @@ public final class Dugum implements Ag.Dinleyici {
             String r = defter.ekle(ev);
             if ("ok".equals(r)) {
                 teklifKapat(ev);
+                paktKapat(ev);
                 eklenecek.add(ev);
             }
         }
@@ -840,7 +841,7 @@ public final class Dugum implements Ag.Dinleyici {
         Map<String, Object> ev = Olay.cift("ticaret", b, from, p, kimlik.dugumId, kimlik.pubB64, sa, sb);
         String r = defter.ekle(ev);
         if ("ok".equals(r)) {
-            pazar.teklifSil(Json.al(b, "teklif", ""));
+            teklifKapat(ev);
             evtYayinla(ev);
             Miktar va = Miktar.oku(b.get("verA"));
             Miktar vb = Miktar.oku(b.get("verB"));
@@ -912,7 +913,28 @@ public final class Dugum implements Ag.Dinleyici {
         Object b = ev.get("b");
         if (!(b instanceof Map)) return;
         String oid = Json.al(cast(b), "teklif", "");
-        if (!oid.isEmpty()) pazar.teklifSil(oid);
+        if (oid.isEmpty()) return;
+        pazar.teklifSil(oid);
+        Iterator<Map.Entry<String, Map<String, Object>>> it = bekleyenKabul.entrySet().iterator();
+        while (it.hasNext()) {
+            if (oid.equals(Json.al(it.next().getValue(), "oid", ""))) it.remove();
+        }
+        it = imzaBekleyen.entrySet().iterator();
+        while (it.hasNext()) {
+            if (oid.equals(Json.al(it.next().getValue(), "oid", ""))) it.remove();
+        }
+    }
+
+    private void paktKapat(Map<String, Object> ev) {
+        if (!"pakt".equals(ev.get("t"))) return;
+        Object b = ev.get("b");
+        if (!(b instanceof Map)) return;
+        String kanon = Json.kanon(b);
+        Iterator<Map.Entry<String, Map<String, Object>>> it = paktBekleyen.entrySet().iterator();
+        while (it.hasNext()) {
+            Object bb = it.next().getValue().get("b");
+            if (bb instanceof Map && kanon.equals(Json.kanon(bb))) it.remove();
+        }
     }
 
     private String gezegenAdi(String id) {

@@ -182,6 +182,13 @@ public final class TestAg {
                 return dizi(dunya(A), "teklifler").isEmpty() && dizi(dunya(B), "teklifler").isEmpty();
             }
         }, 8000), "teklif ticaretten sonra kapandı");
+        ok(bekle(new Kosul() {
+            public boolean test() {
+                Map<String, Object> bkA = cast(dunya(A).get("bekleyen"));
+                Map<String, Object> bkB = cast(dunya(B).get("bekleyen"));
+                return Json.alDizi(bkA, "imzalar").isEmpty() && Json.alDizi(bkB, "kabuller").isEmpty();
+            }
+        }, 6000), "ticaret sonrası bekleyen imza/kabul kartları temizlendi");
 
         // --- pakt ---
         ok(A.paktOner(idB, "Test Paktı") == null, "A ittifak önerdi");
@@ -209,6 +216,12 @@ public final class TestAg {
                 return false;
             }
         }, 8000), "ittifak A'da görünüyor");
+        ok(bekle(new Kosul() {
+            public boolean test() {
+                Map<String, Object> bkA = cast(dunya(A).get("bekleyen"));
+                return Json.alDizi(bkA, "paktlar").isEmpty() && Json.alDizi(cast(dunya(B).get("bekleyen")), "paktlar").isEmpty();
+            }
+        }, 6000), "ittifak kurulunca bekleyen öneriler temizlendi");
 
         // --- sohbet ---
         ok(A.sohbetGonder("merhaba dünya") == null, "sohbet gönderildi");
