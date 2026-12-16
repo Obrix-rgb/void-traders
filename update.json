@@ -3,9 +3,9 @@
   "kod": 20000,
   "ad": "2.0.0",
   "url": "https://github.com/Obrix-rgb/void-traders/releases/download/v2.0.0/VoidTraders-2.0.0.apk",
-  "sha256": "1076ec579d622331b52192ee1eb18d94af506c9b918f5a964047615214816fd6",
+  "sha256": "2b86d07e5f5afb2d9d75a6a7a093a2f1d46dd5fd5803d27de865a42a4af8b93e",
   "zorunlu": true,
   "yayin": "2026-12-16",
   "notlar": "• 3B (three.js) ve YATAY arayüz: galaksi haritası, gezegen, asker modelleri\n• 40 yıldızlı deterministik galaksi + Galaktik Merkez (yılda bir, yılın son 2 günü hücum penceresi)\n• Asker türleri (Lejyoner, Nişancı, Muhafız, Yıkıcı, Akıncı, Komando), özel güçler, ayrı seviyeler\n• Ordular uzaklığa göre yolda; yıldıza konuşlanıp maden işletme; 7 oyun günü fetih koruması\n• Baskın: ganimet %20 + 1 oyun günü haraç; Kışla ve Kale binaları\n• Çevrimdışı ilerleme (üretim/madencilik), fetih yalnız çevrimiçi\n• UPnP kaldırıldı → gömülü Tor (.onion hidden service) ile farklı ağlar; VT2. davet kodu\n• Askerî güç / servet / yıldız sıralamaları\n• Uygulama içi güncelleme: in-app APK indirme, SHA-256, kurulum; kurulum sonrası APK silinir\n• Çözme anahtarı depoda: anahtar/ (tohum + imza + Coz.java)",
-  "imza": "MEUCIH10lSTv062KSK2Wbikg1+zcMD+yWjMKGQsdeedmFK7pAiEA0Gb6Yj+p31yl9pXS9WJt5XcHvNTVi6XRIchshuEAIes="
+  "imza": "MEUCIA6ftgOjN2PX/kMMY7E0Hkk+MUQ6uraCkI88MDbQ3gL6AiEA5395wWrI1g0Q6eqa/BPKJmn3a9dVt8iNtXKMwQM15OQ="
 }

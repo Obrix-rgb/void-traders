@@ -650,7 +650,7 @@ public final class Dugum implements Ag.Dinleyici {
     public boolean merhabaKabul(Map<String, Object> m) {
         try {
             long v = Json.sayi(m.get("v"), 0);
-            if (v != 1 && v != 2) return false;
+            if (v != 2) return false;   // 2.0.0 öncesi sürümlerle karışık deftere izin yok
             String n = Json.al(m, "n", "");
             String p = Json.al(m, "p", "");
             PublicKey acik = Kripto.acikAnahtar(p);

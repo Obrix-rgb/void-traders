@@ -1219,7 +1219,11 @@
         '<button class="btn kucuk" data-i="asker-yukselt" data-t="' + t + '"' + (s >= b.bina[6] ? ' disabled' : '') + '>Seviye yükselt</button>' +
         '<span class="ince-yazi">Sv. ' + (s + 1) + ': ' + say(ukredi) + ' ₡ · ' + umal.join(' · ') +
         (s >= b.bina[6] ? ' <span style="color:#fca5a5">(Kışla sv. ' + (s + 1) + ' gerekli)</span>' : '') + '</span>') + '</div>';
-    if ($('or-detay')) {
+    var odakta = false;
+    try {
+      if (document.activeElement && document.activeElement.id === 'or-adet') odakta = true;
+    } catch (e) { }
+    if ($('or-detay') && !odakta) {
       $('or-detay').innerHTML = dh;
       var in2 = $('or-adet');
       if (in2) in2.value = oncekiAdet;
