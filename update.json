@@ -1,0 +1,11 @@
+{
+  "surum": 1,
+  "kod": 10000,
+  "ad": "1.0.0",
+  "url": "https://github.com/Obrix-rgb/void-traders/releases/download/v1.0.0/VoidTraders-1.0.0.apk",
+  "sha256": "b2e15974a21d284b5bf6e0c34cb53a1b7e2685a28b73963c12778c08513129f9",
+  "zorunlu": true,
+  "yayin": "2026-12-16",
+  "notlar": "• Void Traders 1.0.0 — ilk sürüm\n• Sunucusuz P2P: aynı Wi‑Fi'da otomatik keşif, davet kodu ile internet üzerinden bağlantı, Wi‑Fi Direct ile internetsiz eşleşme\n• Çift imzalı ticaret sözleşmeleri, ittifaklar, galaksi sohbeti, servet sıralaması\n• Gezegen yapıları, kaynak ekonomisi, kredi geliri\n• Arayüz verisi AES-256-GCM ile şifreli; güncellemeler imzalı ve zorunlu",
+  "imza": "MEYCIQCOw4Wp5YmTq89sMpKAKfbENQCY1InuVqZcoflrlWXYygIhANv+spdvNNogpAermiXhkOlXlBgWaMF9QUjqt4EeVURP"
+}

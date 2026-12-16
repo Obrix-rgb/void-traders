@@ -1,0 +1,9 @@
+yap/
+keys/
+app/src/dev/obrix/voidtraders/Gizli.java
+*.apk
+*.idsig
+*.apk.idsig
+
+__pycache__/
+*.pyc
