@@ -223,3 +223,74 @@ B reddederse → "ret"
 | `Kripto`, `Kimlik` | ECDSA, SHA-256, hex/base64 |
 | `Kurallar`, `Gezegen`, `Miktar` | ekonomi ve durum |
 | `Json` | bağımlılıksız JSON oku/yaz + `kanon()` |
+
+---
+
+# 8. Sürüm 2.0 eklemeleri
+
+## 8.1 Yeni defter olayları (tek imzalı, `VT1|EVENT|…`)
+
+| Olay | Gövde | Kural |
+|---|---|---|
+| `asker-uret` | `tip, adet` | Kışla ≥ `Asker.KISLA_GEREK[tip]`; kredi + malzeme düşer, garnizona eklenir |
+| `asker-yukselt` | `tip` | `sv < Kışla` ve `sv < 10`; maliyet `Kredi×sv`, `Malzeme×sv` |
+| `ordu-yolla` | `id, gorev(yildiz\|merkez\|gezegen), y, oyuncu, adet[6]` | Garnizondan düşer; hedef korumadıysa; yol süresi = `mesafe/hız×0.75 gün` |
+| `ordu-geri` | `id` | Yoldaysa dönüş süresi gidilen süre, değilse hesaplanan dönüş süresi |
+| `savas` | `id` | Ordu `bekliyor` + varış geçmiş olmalı; yıldız koruması / merkez penceresi / haracı kontrol edilir |
+
+Durum geçişleri (zamanla): `yolda → bekliyor` (hedef başkasınınsa), `yolda → konuslu` (kendi yıldızı),
+`donuyor → garnizona katılma` (`varisTs`). Hepsi `vadeleriIsle(ts)` içinde deterministik.
+
+## 8.2 Savaş hesabı (`Defter.savas*`)
+
+```
+atk = Σ adet_i · SAL_i · carpan(sv_i) · ozelSaldiri(i, hedef yıldız mı) · (1 + bonus.saldiri)
+def = Σ garnizon_i · SAV_i · carpan(sv_i) · ozelSavunma(i) · (1 + bonus.savunma)
+      + (yıldız: zenginlik·60) | (gezegen: kaleSavunma(Kale)) | (merkez nötr: 3000)
+jitter: her iki taraf için 0.9–1.1, `id`'nin FNV hash'inden (her eşte aynı)
+kazanan = A·jA > D·jD
+```
+
+- Kazanan tarafın kaybı: `0.25 + 0.5·D/(A+D)` (Komando varsa ×0.85); yenilen tarafın ordusu `donuyor`.
+- **Yıldız fetih**: sahip = saldıran, `korumaBitis = ts + 7 gün`, kalan ordu `konuslu`.
+- **Merkez**: yalnız `Galaksi.hucumGunu(ts, ilkKur)` (yılın son 2 günü); fetih → bonuslar + 7 gün koruma.
+- **Gezegen baskını**: ganimet %20 (Komando %30), `haracAlan/haracBitis = ts + 1 gün`, ordu `donuyor`.
+- **Haraç**: `oturHepsi` içinde, ödeyenin o aralıktaki kaynak üretiminin %20'si saldırana aktarılır.
+
+## 8.3 Pasif gelir (`Defter.oturHepsi`)
+
+```
+bina üretimi      = 24·bina_i·(1+bonus.kaynak)                       (kaynak/dk)
+yıldız geliri     = zenginlik·2.5 kaynak + zenginlik·1.5 ₡           (sahip olunan her yıldız)
+madencilik        = Σ adet·MADEN_GUC_i·carpan(sv_i)·zenginlik·(1+bonus.maden+bonus.kaynak)
+kredi             = (3 + Σ bina)·(1+bonus.kredi)
+```
+
+`ilerlet(ts)` canlı gösterimde de çağrılır; her `ekle` sonrası `hesapla()` olayları yeniden oynatır.
+
+## 8.4 Taşıma: Tor
+
+- `TorAg` gömülü `libtor.so`'yu (`nativeLibraryDir`) `torrc` ile başlatır:
+  `SocksPort 127.0.0.1:9161`, `HiddenServiceDir filesDir/tor/hs`, `HiddenServicePort <oyun portu>`.
+- `Socks.ac(host, port, timeout)` SOCKS5 (ATYP=domain) ile `.onion`'a bağlanır; `Ag.baglan` onion için
+  bu yolu kullanır (`Es.uzak` = onion adresi). Yeniden deneme 45 sn.
+- `merhaba.adresler` listesine onion eklenir (PEX ile yayılır). Davet kodu: `VT2.` + base64url
+  `{o, p, g, n}`. Tor yoksa eski `VT1.` (LAN IP).
+- UPnP dosyası derlemede kalır ama artık kullanılmaz.
+
+## 8.5 Arayüz (3B)
+
+- `index.html` + `stil.css` + `uygulama.js` + `three.min.js` → tek HTML → gzip → AES-256-GCM (`vt.dat`).
+- `S3` modülü tek `WebGLRenderer` ile üç sahne: galaksi (Points/BufferGeometry, sprite halkalar, filolar),
+  gezegen (SphereGeometry + CanvasTexture + halka/ay), asker (3 veya 4 prizma/geometriden kurulan 6 model).
+- Tıklama: mesh raycast yerine projeksiyonla en yakın yıldız/merkez/gezegen seçimi (≈26 px eşik).
+- `window.__vt`: `olay`, `geri`, `_durum`, `_sekme`, `_sec`, `_islem` test kancaları.
+
+## 8.6 Güncelleme (uygulama içi)
+
+- `Guncelleme.indir(ctx, manifest, cb)`: HTTPS + yönlendirme, ilerleme, SHA-256 doğrulama,
+  `filesDir/guncelleme/VoidTraders-<ad>.apk`.
+- `Guncelleme.kur(ctx)`: `canRequestPackageInstalls` değilse `ACTION_MANAGE_UNKNOWN_APP_SOURCES`,
+  değilse `ACTION_VIEW content://dev.obrix.voidtraders.apk/<ad>` + `GRANT_READ_URI_PERMISSION`.
+- `ApkProvider` yalnız `filesDir/guncelleme` altını (kanonik yol kontrolü) sunar.
+- Silme: `YenilendiAl` (MY_PACKAGE_REPLACED) ve `Guncelleme.acilistaTemizle(code)`.

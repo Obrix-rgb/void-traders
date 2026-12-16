@@ -70,6 +70,8 @@ public final class Ag {
         public List<Object> adresler = new ArrayList<>();
         public long sonGorulme = System.currentTimeMillis();
         public boolean kapali;
+        /** Uzak adres etiketi: "1.2.3.4" ya da "xxxx.onion" (Tor bağlantılarında soket 127.0.0.1 görünür). */
+        public String uzak = "";
 
         Es(Socket s, boolean b, InputStream i, OutputStream o) {
             soket = s;
@@ -79,6 +81,7 @@ public final class Ag {
         }
 
         public String ip() {
+            if (uzak != null && !uzak.isEmpty()) return uzak;
             return soket.getInetAddress().getHostAddress();
         }
 
@@ -193,7 +196,8 @@ public final class Ag {
         final String k = ip + ":" + hedefPort;
         long simdi = System.currentTimeMillis();
         Long son = denemeler.get(k);
-        if (son != null && simdi - son < 15000) return;
+        long bekle = ip.endsWith(".onion") ? 45000 : 15000;
+        if (son != null && simdi - son < bekle) return;
         if (deniyor.putIfAbsent(k, Boolean.TRUE) != null) return;
         denemeler.put(k, simdi);
         havuz.execute(new Runnable() {
@@ -235,16 +239,22 @@ public final class Ag {
     }
 
     private void baglan(String ip, int hedefPort) {
-        Socket s = new Socket();
+        Socket s = null;
         try {
-            s.connect(new InetSocketAddress(ip, hedefPort), 4000);
+            if (ip.endsWith(".onion")) {
+                s = Socks.ac(ip, hedefPort, 45000);
+            } else {
+                s = new Socket();
+                s.connect(new InetSocketAddress(ip, hedefPort), 4000);
+            }
             s.setTcpNoDelay(true);
             Es es = new Es(s, true, s.getInputStream(), s.getOutputStream());
+            es.uzak = ip;
             es.gonder(dinleyici.merhaba());
             okuDongu(es);
         } catch (Exception e) {
             try {
-                s.close();
+                if (s != null) s.close();
             } catch (Exception ignored) {
             }
         }
@@ -253,7 +263,7 @@ public final class Ag {
     private void okuDongu(Es es) {
         boolean eklendi = false;
         try {
-            es.soket.setSoTimeout(12000);
+            es.soket.setSoTimeout(es.ip().endsWith(".onion") ? 30000 : 12000);
             Map<String, Object> m = cerceveOku(es.in);
             if (!"merhaba".equals(m.get("t")) || !dinleyici.merhabaKabul(m)) {
                 es.kapat();

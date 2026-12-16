@@ -3,14 +3,21 @@ package dev.obrix.voidtraders;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Bir oyuncunun gezegen durumu (defterden türetilir, her eşte aynıdır). */
+/** Bir oyuncunun ana gezegeni ve üzerindeki her şey (defterden türetilir, her eşte aynıdır). */
 public final class Gezegen {
     public String id;
     public String ad;
     public int renk;
     public long kredi;
     public long[] kaynak = new long[5];
-    public int[] bina = {1, 1, 1, 1, 1, 1};
+    public int[] bina = {1, 1, 1, 1, 1, 1, 1, 1};
+    /** Evdeki garnizon (üretilen ve dönen askerler). */
+    public long[] asker = new long[Asker.ID.length];
+    /** Asker türlerinin ayrı seviyeleri. */
+    public int[] askerSv = {1, 1, 1, 1, 1, 1};
+    /** Bu gezegeni haraca bağlayan oyuncu ("" = yok). */
+    public String haracAlan = "";
+    public long haracBitis;
     public long sonTs;
 
     public long kap() {
@@ -37,18 +44,24 @@ public final class Gezegen {
         return s;
     }
 
-    /** Üretimi ts anına kadar ilerlet (kapasitede durur, kredi sınırsız). */
-    public void otur(long ts) {
-        if (ts <= sonTs) return;
-        double dk = (ts - sonTs) / 60000.0;
-        long cap = kap();
-        for (int i = 0; i < 5; i++) {
-            long ek = (long) Math.floor(oran(i) * dk);
-            if (ek > 0) kaynak[i] = Math.min(cap, kaynak[i] + ek);
+    /** Evdeki garnizonun savunma puanı (Kale + bonus hariç). */
+    public double garnizonSavunma() {
+        double s = 0;
+        for (int i = 0; i < Asker.ID.length; i++) {
+            if (asker[i] <= 0) continue;
+            s += Asker.savunmaGuc(i, asker[i], askerSv[i]) * Asker.ozelSavunma(i);
         }
-        long ekK = (long) Math.floor(gelir() * dk);
-        if (ekK > 0) kredi += ekK;
-        sonTs = ts;
+        return s;
+    }
+
+    /** Garnizonun kabaca askerî gücü (sıralama için): saldırı + savunma. */
+    public double askeriGuc() {
+        double s = 0;
+        for (int i = 0; i < Asker.ID.length; i++) {
+            if (asker[i] <= 0) continue;
+            s += (Asker.SAL[i] + Asker.SAV[i]) * Asker.carpan(askerSv[i]) * asker[i];
+        }
+        return s;
     }
 
     public boolean yeter(Miktar v) {
@@ -80,7 +93,11 @@ public final class Gezegen {
         g.renk = renk;
         g.kredi = kredi;
         System.arraycopy(kaynak, 0, g.kaynak, 0, 5);
-        System.arraycopy(bina, 0, g.bina, 0, 6);
+        System.arraycopy(bina, 0, g.bina, 0, Kurallar.BINA_SAYISI);
+        System.arraycopy(asker, 0, g.asker, 0, Asker.ID.length);
+        System.arraycopy(askerSv, 0, g.askerSv, 0, Asker.ID.length);
+        g.haracAlan = haracAlan;
+        g.haracBitis = haracBitis;
         g.sonTs = sonTs;
         return g;
     }
@@ -94,9 +111,13 @@ public final class Gezegen {
         long[] k = new long[5];
         System.arraycopy(kaynak, 0, k, 0, 5);
         m.put("kaynak", k);
-        int[] b = new int[6];
-        System.arraycopy(bina, 0, b, 0, 6);
+        int[] b = new int[Kurallar.BINA_SAYISI];
+        System.arraycopy(bina, 0, b, 0, Kurallar.BINA_SAYISI);
         m.put("bina", b);
+        m.put("asker", asker);
+        m.put("askerSv", askerSv);
+        m.put("haracAlan", haracAlan == null ? "" : haracAlan);
+        m.put("haracBitis", haracBitis);
         m.put("sonTs", sonTs);
         m.put("kap", kap());
         long[] o = new long[5];
@@ -105,6 +126,8 @@ public final class Gezegen {
         m.put("gelir", gelir());
         m.put("toplamBina", toplamBina());
         m.put("servet", servet());
+        m.put("guc", Math.round(askeriGuc()));
+        m.put("kale", Math.round(Kurallar.kaleSavunma(bina[Kurallar.Kale])));
         return m;
     }
 }

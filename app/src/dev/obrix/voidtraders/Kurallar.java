@@ -1,6 +1,6 @@
 package dev.obrix.voidtraders;
 
-/** Oyunun tüm sabitleri ve ekonomi formülleri. Değişiklik → hem Defter hem arayüz aynı sayıları görür. */
+/** Oyunun tüm sabitleri ve ekonomi formülleri (v2). Değişiklik → hem Defter hem arayüz aynı sayıları görür. */
 public final class Kurallar {
     private Kurallar() {
     }
@@ -8,21 +8,38 @@ public final class Kurallar {
     public static final String[] KAYNAK_AD = {"Cevher", "Buz", "Yakıt", "Plazma", "Kristal"};
     public static final String[] KAYNAK_KISA = {"Cev", "Buz", "Yak", "Plz", "Kri"};
     public static final String[] BINA_AD = {
-            "Maden", "Buz Kapanı", "Yakıt Arıtıcı", "Plazma Toplayıcı", "Kristal Lab.", "Depo"
+            "Maden", "Buz Kapanı", "Yakıt Arıtıcı", "Plazma Toplayıcı", "Kristal Lab.", "Depo",
+            "Kışla", "Kale"
     };
-    public static final String[] BINA_SIMGE = {"⛏", "❄", "⚙", "⚡", "💎", "📦"};
+    public static final String[] BINA_SIMGE = {"⛏", "❄", "⚙", "⚡", "💎", "📦", "⚔", "🛡"};
+    public static final int BINA_SAYISI = 8;
+    public static final int Kisla = 6;
+    public static final int Kale = 7;
 
     /** Taban fiyat (1 birim kaynağın kredi karşılığı) — yalnız servet hesabı ve ipucu içindir. */
     public static final long[] TABAN_FIYAT = {2, 3, 5, 9, 16};
 
-    /** Bina → ana kaynak indeksi (üretilen) ve yan kaynak indeksi (yükseltme maliyeti). */
-    public static final int[] ANA = {0, 1, 2, 3, 4, 0};
-    public static final int[] YAN = {2, 0, 1, 2, 3, 1};
+    /** Bina → ana kaynak indeksi ve yan kaynak indeksi (yükseltme maliyeti). */
+    public static final int[] ANA = {0, 1, 2, 3, 4, 0, 0, 0};
+    public static final int[] YAN = {2, 0, 1, 2, 3, 1, 2, 4};
 
     public static final long BAS_KREDI = 3000;
     public static final long[] BAS_KAYNAK = {500, 500, 500, 300, 200};
     public static final int BAS_SEVIYE = 1;
     public static final int MAX_SEVIYE = 25;
+
+    // ---------------------------------------------------------------- zaman
+    /** 1 oyun günü = 10 gerçek dakika. */
+    public static final long GUN_MS = 10 * 60 * 1000L;
+    /** 1 oyun yılı = 24 oyun günü (4 saat). */
+    public static final int YIL_GUN = 24;
+    /** Yeni alınan bölge kaç oyun günü saldırılamaz. */
+    public static final int KORUMA_GUN = 7;
+    /** Haraç kaç oyun günü sürer. */
+    public static final int HARAC_GUN = 1;
+    public static final double HARAC_ORAN = 0.20;
+    /** Galaktik Merkez yalnız yılın son kaç oyun gününde saldırılabilir. */
+    public static final int HUCUM_SON_GUN = 2;
 
     /** Geciken oyuncuya verilen telafi sınırı (dakika). */
     public static final long TELAFI_DAKIKA = 30;
@@ -54,6 +71,11 @@ public final class Kurallar {
 
     public static long yanMaliyet(int seviye) {
         return 60L * seviye;
+    }
+
+    /** Kale'nin gezegene kattığı taban savunma puanı. */
+    public static double kaleSavunma(int seviye) {
+        return 30.0 * Math.pow(seviye, 1.15);
     }
 
     public static String kisalt(String s, int max) {

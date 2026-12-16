@@ -7,8 +7,20 @@ Uygulama her açılışta imzalı `update.json` dosyasını üç adresten dener:
 3. `https://cdn.jsdelivr.net/gh/Obrix-rgb/void-traders@main/update.json`
 
 `kod` (versionCode) mevcut uygulamanınkinden büyükse **zorunlu güncelleme kaplaması** açılır.
-Kaplama kapatılamaz; tek düğme `url`'i Android tarayıcısında açar (GitHub Release'ten APK indirilir,
-kullanıcı kurulumu onaylar). Uygulama içi APK kurma/izin isteme yoktur.
+Kaplama kapatılamaz (geri tuşu da kapatmaz).
+
+**2.0.0'dan itibaren (uygulama içi güncelleme):**
+
+1. “İndir ve kur” → APK **uygulamanın içinden** indirilir (`filesDir/guncelleme/VoidTraders-<ad>.apk`),
+   ilerleme çubuğu gösterilir. Tarayıcı açılmaz.
+2. İndirme bitince **SHA-256** `update.json`'daki `sha256` ile karşılaştırılır; uyuşmazsa dosya silinir.
+3. `ACTION_VIEW` + `ApkProvider` (content:// dev.obrix.voidtraders.apk/…) ile sistem kurulum ekranı açılır.
+   `REQUEST_INSTALL_PACKAGES` izni yoksa `ACTION_MANAGE_UNKNOWN_APP_SOURCES` ayarı açılır; geri dönünce
+   uygulama kurulumu otomatik dener (`onResume`).
+4. Kurulum tamamlanıp yeni sürüm ilk kez açılınca **indirilen APK silinir**
+   (`ACTION_MY_PACKAGE_REPLACED` alıcısı + açılıştaki `Guncelleme.acilistaTemizle`).
+
+1.0.0'da akış tarayıcıyaydı (o sürümde uygulama içi kurulum yoktu); 2.0.0 kendini içeriden günceller.
 
 ## update.json biçimi
 
@@ -46,10 +58,11 @@ VT-UPDATE-V1
 
 ## Yeni sürüm adımları
 
-1. `app/AndroidManifest.xml`: `android:versionCode` ve `android:versionName` büyüt (ör. 10001 / 1.0.1).
+0. Bir önceki sürümün `kod`'undan büyük bir `versionCode` seç (2.0.0 = 20000; sonraki 20001, 20002…).
+1. `app/AndroidManifest.xml`: `android:versionCode` ve `android:versionName` büyüt.
 2. Değişiklikleri test et (`node tools/ui_test.js`, `TestCekirdek`, `TestAg`).
-3. Derle: `./build.sh` → `/home/agora/VoidTraders-1.0.1.apk`. Testleri çalıştır (`node tools/ui_test.js`, JVM testleri).
-4. Release oluştur ve APK'yı yükle: `gh`/API ile `releases` → `assets?name=VoidTraders-1.0.1.apk`.
+3. Derle: `./build.sh` → `/home/agora/VoidTraders-<sürüm>.apk`. Testleri çalıştır (`sh tools/testleri_calistir.sh`).
+4. Release oluştur ve APK'yı yükle: `gh`/API ile `releases` → `assets?name=VoidTraders-<sürüm>.apk`.
 5. `shasum -a 256` al → `taslak.json` yaz (alanlar yukarıdaki gibi; `url` yeni sürümün Release asset adresi).
 6. İmzala:
 

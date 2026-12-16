@@ -35,6 +35,14 @@ def main() -> int:
         return 1
     html = html.replace(script.group(0), "<script>\n" + js + "\n</script>")
 
+    three = re.search(r'<script[^>]+src="three\.min\.js"[^>]*></script>', html)
+    if three:
+        t = (kok / "three.min.js").read_text(encoding="utf-8")
+        if "</script" in t.lower():
+            print("HATA: three.min.js içinde </script> var; gömme bozulur")
+            return 1
+        html = html.replace(three.group(0), "<script>\n" + t + "\n</script>")
+
     cikti.write_text(html, encoding="utf-8")
     print(f"birleşik arayüz: {cikti} ({len(html)} karakter)")
     return 0

@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class MainActivity extends Activity implements WifiDirect.Geri {
+public final class MainActivity extends Activity implements WifiDirect.Geri, TorAg.Gozlemci {
     private static final int IZIN_WIFI = 42;
 
     private WebView web;
@@ -39,12 +39,15 @@ public final class MainActivity extends Activity implements WifiDirect.Geri {
     private Kasa kasa;
     private Dugum dugum;
     private WifiDirect wifi;
+    private TorAg tor;
     private final Handler ana = new Handler(Looper.getMainLooper());
     private final ExecutorService arka = Executors.newSingleThreadExecutor();
-    private String guncellemeUrl = "https://github.com/Obrix-rgb/void-traders/releases/latest";
-    private String surumAdi = "1.0.0";
+    private Map<String, Object> guncelleme;
+    private String surumAdi = "2.0.0";
     private int surumKodu = 1;
     private boolean wifiIzinBekliyor;
+    private volatile boolean guncellemeIndiriliyor;
+    private boolean kurulumBekliyor;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -59,6 +62,7 @@ public final class MainActivity extends Activity implements WifiDirect.Geri {
             surumKodu = pi.versionCode;
         } catch (Exception ignored) {
         }
+        Guncelleme.acilistaTemizle(this, surumKodu);
 
         kasa = new Kasa(this);
         Kimlik kimlik = kasa.kimlik();
@@ -71,6 +75,10 @@ public final class MainActivity extends Activity implements WifiDirect.Geri {
         dugum.arayuzAta(kopru);
         wifi = new WifiDirect(this, this);
         dugum.baslat();
+
+        tor = TorAg.al(this);
+        tor.gozlemci(this);
+        if ("1".equals(kasa.ayar("tor", "1"))) torBasla();
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF05060F);
@@ -122,7 +130,10 @@ public final class MainActivity extends Activity implements WifiDirect.Geri {
         web.loadDataWithBaseURL("https://voidtraders.local/", html, "text/html", "utf-8", null);
 
         Map<String, Object> kayitli = Guncelleme.kayitli(this, surumKodu);
-        if (kayitli != null) guncellemeGoster(kayitli);
+        if (kayitli != null) {
+            guncelleme = kayitli;
+            guncellemeGoster(kayitli);
+        }
         guncellemeDenetle(false);
     }
 
@@ -165,32 +176,59 @@ public final class MainActivity extends Activity implements WifiDirect.Geri {
         return wifi == null ? "[]" : wifi.cihazlarJson();
     }
 
-    // ------------------------------------------------------------------ UPnP + güncelleme + wifi
-    void portAc() {
+    String torDurumJson() {
+        Map<String, Object> m = tor == null ? null : tor.durum();
+        return m == null ? "{}" : Json.yaz(m);
+    }
+
+    // ------------------------------------------------------------------ Tor
+    void torBasla() {
+        if (tor == null || dugum == null) return;
+        kasa.ayarYaz("tor", "1");
         final int p = dugum.port();
-        kopru.bilgi("bilgi", "UPnP port eşlemesi deneniyor…");
         arka.execute(new Runnable() {
             @Override
             public void run() {
-                final Upnp.Sonuc s = Upnp.esle(p);
-                if (s.oldu && s.disIp != null && !s.disIp.isEmpty()) {
-                    dugum.disAdresAyarla(s.disIp, s.port);
-                }
+                tor.basla(p);
                 ana.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (s.oldu) {
-                            kopru.bilgi("iyi", "Dış ağ hazır: " + (s.disIp == null || s.disIp.isEmpty() ? "?" : s.disIp) + ":" + s.port);
-                        } else {
-                            kopru.bilgi("uyari", s.mesaj);
-                        }
-                        kopru.durumDegisti();
+                        torBildir();
                     }
                 });
             }
         });
     }
 
+    void torKapat() {
+        if (tor == null) return;
+        kasa.ayarYaz("tor", "0");
+        tor.durdur();
+        if (dugum != null) dugum.onionAyarla("");
+        torBildir();
+    }
+
+    void torBildir() {
+        Map<String, Object> d = tor == null ? null : tor.durum();
+        if (d != null && dugum != null) {
+            String on = tor.onion();
+            if (on != null && !on.isEmpty() && !on.equals(dugum.onion())) dugum.onionAyarla(on);
+        }
+        if (kopru != null && d != null) kopru.olay("torDurum", d);
+        if (kopru != null) kopru.durumDegisti();
+    }
+
+    @Override
+    public void torDurumu() {
+        ana.post(new Runnable() {
+            @Override
+            public void run() {
+                torBildir();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ güncelleme
     void guncellemeDenetle(final boolean kullanici) {
         arka.execute(new Runnable() {
             @Override
@@ -200,6 +238,7 @@ public final class MainActivity extends Activity implements WifiDirect.Geri {
                     @Override
                     public void run() {
                         if (g != null) {
+                            guncelleme = g;
                             guncellemeGoster(g);
                         } else if (kullanici && kopru != null) {
                             kopru.bilgi("bilgi", "Güncelleme yok — en son sürümdesin");
@@ -211,13 +250,71 @@ public final class MainActivity extends Activity implements WifiDirect.Geri {
     }
 
     private void guncellemeGoster(Map<String, Object> g) {
-        Object url = g.get("url");
-        if (url instanceof String && !((String) url).isEmpty()) guncellemeUrl = (String) url;
         if (kopru != null) kopru.olay("guncelleme", g);
     }
 
-    void guncellemeAc() {
-        Guncelleme.ac(this, guncellemeUrl);
+    /** Arayüzdeki "İndir ve kur" düğmesi: APK'yı uygulama içinden indirir. */
+    void guncellemeIndir() {
+        final Map<String, Object> g = guncelleme;
+        if (g == null) {
+            if (kopru != null) kopru.bilgi("uyari", "Güncelleme bilgisi yok — denetleniyor");
+            guncellemeDenetle(true);
+            return;
+        }
+        if (guncellemeIndiriliyor) return;
+        guncellemeIndiriliyor = true;
+        if (kopru != null) kopru.olay("guncelleme", Json.nesne("asama", "indiriliyor", "yuzde", -1L));
+        arka.execute(new Runnable() {
+            @Override
+            public void run() {
+                final String hata = Guncelleme.indir(MainActivity.this, g, new Guncelleme.Ilerleme() {
+                    @Override
+                    public void durum(String json) {
+                        try {
+                            if (kopru != null) kopru.olayJson("guncelleme", json);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                });
+                guncellemeIndiriliyor = false;
+                ana.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (hata != null) {
+                            if (kopru != null) {
+                                kopru.olay("guncelleme", Json.nesne("asama", "hata", "mesaj", hata));
+                                kopru.bilgi("hata", hata);
+                            }
+                            return;
+                        }
+                        if (kopru != null) kopru.olay("guncelleme", Json.nesne("asama", "indirildi", "yuzde", 100L));
+                        guncellemeKur();
+                    }
+                });
+            }
+        });
+    }
+
+    /** İndirilen APK'dan kurulum ekranını açar. */
+    void guncellemeKur() {
+        String hata = Guncelleme.kur(this);
+        if (hata != null) {
+            if (hata.startsWith("İzin gerekiyor")) kurulumBekliyor = true;
+            if (kopru != null) kopru.bilgi("uyari", hata);
+            if (kopru != null) kopru.olay("guncelleme", Json.nesne("asama", "izin", "mesaj", hata));
+        } else {
+            kurulumBekliyor = false;
+            if (kopru != null) kopru.olay("guncelleme", Json.nesne("asama", "kurulum", "mesaj", "Kurulum ekranı açıldı"));
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (kurulumBekliyor) {
+            kurulumBekliyor = false;
+            guncellemeKur();
+        }
     }
 
     // ------------------------------------------------------------------ Wi-Fi Direct
@@ -353,6 +450,10 @@ public final class MainActivity extends Activity implements WifiDirect.Geri {
         }
         try {
             if (wifi != null) wifi.bitti();
+        } catch (Exception ignored) {
+        }
+        try {
+            if (tor != null) tor.gozlemci(null);
         } catch (Exception ignored) {
         }
         arka.shutdownNow();

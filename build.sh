@@ -20,6 +20,8 @@ mkdir -p yap/compiled yap/gen yap/classes yap/dex yap/assets yap/tools yap/stage
 echo "==> Gizli.java (gömülü tohum + imza özeti, karartılmış diziler)"
 python3 tools/gizli_uret.py keys/gizli.txt keys/imza-sha256.txt app/src/dev/obrix/voidtraders/Gizli.java
 
+cp app/assets/lisans-tor.txt yap/assets/lisans-tor.txt
+
 echo "==> arayüzü birleştir ve şifrele"
 python3 tools/build_ui.py app/assets/ui yap/ui.html
 javac -nowarn -d yap/tools tools/VaultYaz.java
@@ -55,7 +57,7 @@ if [ "$JAVAC_KOD" -ne 0 ]; then
   echo "!! javac başarısız (kod $JAVAC_KOD) — yap/javac.log"
   exit 1
 fi
-for c in MainActivity Kopru Vault Dugum Defter Ag Pazar Kasa Guncelleme WifiDirect Upnp Kimlik Kripto Olay Kurallar Miktar Gezegen Json Gizli; do
+for c in MainActivity Kopru Vault Dugum Defter Ag Pazar Kasa Guncelleme WifiDirect Upnp Kimlik Kripto Olay Kurallar Miktar Gezegen Json Gizli Asker Galaksi Ordu Socks TorAg ApkProvider YenilendiAl; do
   if [ ! -f "yap/classes/dev/obrix/voidtraders/$c.class" ]; then
     echo "!! eksik sınıf: $c"
     exit 1
@@ -80,6 +82,17 @@ ls -la yap/dex/classes.dex
 echo "==> paketle"
 cp yap/base.apk yap/unsigned.apk
 ( cd yap/dex && zip -q -X ../unsigned.apk classes.dex )
+
+# gömülü Tor (PIE) — native kütüphane dizininden çalıştırılır (extractNativeLibs=true)
+for abi in arm64-v8a armeabi-v7a; do
+  if [ -f "app/src/main/jniLibs/$abi/libtor.so" ]; then
+    mkdir -p "yap/stage/lib/$abi"
+    cp "app/src/main/jniLibs/$abi/libtor.so" "yap/stage/lib/$abi/"
+  fi
+done
+if [ -d yap/stage/lib ]; then
+  ( cd yap/stage && zip -q -X -r ../unsigned.apk lib )
+fi
 
 # --- kapı: APK'da ham arayüz dosyası olmamalı ---
 if unzip -l yap/unsigned.apk | grep -Eq 'assets/(ui|.*\.(html|css|js))'; then

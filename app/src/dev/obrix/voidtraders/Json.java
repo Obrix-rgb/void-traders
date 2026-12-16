@@ -113,6 +113,22 @@ public final class Json {
                 sb.append(a[i]);
             }
             sb.append(']');
+        } else if (o instanceof int[]) {
+            int[] a = (int[]) o;
+            sb.append('[');
+            for (int i = 0; i < a.length; i++) {
+                if (i > 0) sb.append(',');
+                sb.append(a[i]);
+            }
+            sb.append(']');
+        } else if (o instanceof double[]) {
+            double[] a = (double[]) o;
+            sb.append('[');
+            for (int i = 0; i < a.length; i++) {
+                if (i > 0) sb.append(',');
+                yaz(a[i], sb);
+            }
+            sb.append(']');
         } else {
             tirnakla(o.toString(), sb);
         }

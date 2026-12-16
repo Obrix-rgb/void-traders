@@ -7,6 +7,19 @@ Bu klasör, uygulamanın bütünlük/şifreleme zincirinde kullanılan **açık*
 | `ui-tohum.txt` | Arayüz şifreleme anahtarının tohumu (base64, 32 bayt) | Açık (bu depo). Tek başına yetmez. |
 | `imza-sha256.txt` | APK'yı imzalayan sertifikanın SHA-256'sı | Açık. Sertifika APK'nın içinde de vardır. |
 | `guncelleme-acik-anahtar.txt` | `update.json` imzalarını doğrulayan ECDSA P-256 **açık** anahtarı (PEM) | Açık; `Guncelleme.ACIK_ANAHTAR_B64` ile birebir aynıdır. |
+| `Coz.java` | `assets/vt.dat` şifresini yukarıdaki değerlerle çözen hazır araç | Açık (bu depo). |
+
+## Çözme (tek komut)
+
+```sh
+unzip -p VoidTraders-2.0.0.apk assets/vt.dat > vt.dat
+java anahtar/Coz.java vt.dat anahtar/ui-tohum.txt anahtar/imza-sha256.txt vt.html
+```
+
+`vt.html` = arayüzün tamamı (HTML + CSS + JS + three.js). Anahtar **bu depoda açıktır** (istenen
+buydu): tohum + imza özeti yukarıdaki iki dosyada. Yine de bir APK'yı değiştirip başka bir imzayla
+imzalarsanız `imza-sha256.txt` o APK'yı anlatmaz; uygulamanın içindeki `Vault` da imzayı kontrol
+ettiği için kopya APK açılmaz.
 
 ## Arayüz şifrelemesi nasıl türetiliyor?
 

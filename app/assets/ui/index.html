@@ -7,7 +7,7 @@
 <title>Void Traders</title>
 <link rel="stylesheet" href="stil.css">
 </head>
-<body>
+<body class="kurulum-modu">
 
 <!-- ============ SVG İKON TANIMLARI ============ -->
 <svg class="svgtan" aria-hidden="true">
@@ -16,20 +16,27 @@
     <circle cx="32" cy="34" r="16" fill="#0EA5E9"/>
     <path d="M16 34 C22 27 42 27 48 34 C42 41 22 41 16 34 Z" fill="#67E8F9" opacity=".55"/>
     <circle cx="48" cy="21" r="3.2" fill="#FDE68A"/>
-    <ellipse cx="32" cy="34" rx="27" ry="9" fill="none" stroke="#B45309" stroke-width="3" transform="rotate(-14 32 34)" opacity=".75" stroke-dasharray="58 120" stroke-dashoffset="-28"/>
   </symbol>
   <symbol id="i-gezegen" viewBox="0 0 24 24">
     <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
     <ellipse cx="12" cy="12" rx="11" ry="4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-22 12 12)"/>
   </symbol>
-  <symbol id="i-pazar" viewBox="0 0 24 24">
-    <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-    <circle cx="15.5" cy="15.5" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-    <path d="M12 12 L12 12" stroke="currentColor" stroke-width="2"/>
-  </symbol>
   <symbol id="i-galaksi" viewBox="0 0 24 24">
     <path d="M12 3 L14 9.5 L21 12 L14 14.5 L12 21 L10 14.5 L3 12 L10 9.5 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <circle cx="12" cy="12" r="1.7" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-ordu" viewBox="0 0 24 24">
+    <path d="M5 4 L19 18 M19 4 L5 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M4 7 L7 4 M20 7 L17 4 M4 17 L7 20 M20 17 L17 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-pazar" viewBox="0 0 24 24">
+    <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="15.5" cy="15.5" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  </symbol>
+  <symbol id="i-siralama" viewBox="0 0 24 24">
+    <path d="M7 4 L17 4 L17 9 C17 12 15 14 12 14 C9 14 7 12 7 9 Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M7 6 L4 6 L4 8 C4 9.8 5.2 11 7 11 M17 6 L20 6 L20 8 C20 9.8 18.8 11 17 11" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <path d="M12 14 L12 19 M8.5 19 L15.5 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
   </symbol>
   <symbol id="i-ag" viewBox="0 0 24 24">
     <circle cx="12" cy="5.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/>
@@ -69,76 +76,93 @@
     <path d="M4 8 L12 4 L20 8 L20 19 L4 19 Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
     <path d="M4 8 L12 12 L20 8 M12 12 L12 19" fill="none" stroke="currentColor" stroke-width="1.5"/>
   </symbol>
+  <symbol id="i-kisla" viewBox="0 0 24 24">
+    <path d="M5 20 L5 9 L12 4 L19 9 L19 20 Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M9 20 L9 14 L15 14 L15 20 M12 4 L12 8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="i-kale" viewBox="0 0 24 24">
+    <path d="M4 20 L4 9 L7 9 L7 6 L10 6 L10 9 L14 9 L14 6 L17 6 L17 9 L20 9 L20 20 Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M11 20 L11 15 C11 13.9 11.9 13 13 13 C14.1 13 15 13.9 15 15 L15 20" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
   <symbol id="i-kilit" viewBox="0 0 24 24">
     <rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
     <path d="M8.5 10.5 L8.5 8 C8.5 5.8 10 4.2 12 4.2 C14 4.2 15.5 5.8 15.5 8 L15.5 10.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
   </symbol>
+  <symbol id="i-yildiz" viewBox="0 0 24 24">
+    <path d="M12 3 L14.4 9 L21 9.6 L15.9 13.9 L17.5 20.4 L12 16.9 L6.5 20.4 L8.1 13.9 L3 9.6 L9.6 9 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+  </symbol>
 </svg>
 
-<!-- ============ ARKA PLAN YILDIZLARI ============ -->
-<canvas id="yildiz-kanvas"></canvas>
-<div id="nebula"></div>
+<div id="oyun">
 
-<!-- ============ KURULUM ============ -->
-<section id="ekran-kurulum" class="ekran">
-  <div class="kurulum-sar">
-    <div class="marka-buyuk">
-      <svg class="logo-buyuk"><use href="#i-logo"/></svg>
-      <h1>VOID<span>TRADERS</span></h1>
-      <p class="slogan">Sunucusuz galaktik ticaret · kendi gezegenin, kendi kaderin</p>
-    </div>
-
-    <div class="kart kurulum-kart">
-      <label class="etiket">Gezegeninin adı</label>
-      <input id="k-ad" class="girdi" type="text" maxlength="22" placeholder="ör. Aurelia" autocorrect="off" spellcheck="false">
-
-      <label class="etiket" style="margin-top:16px">Gezegen rengi</label>
-      <div id="k-renkler" class="renk-sec"></div>
-
-      <div class="onizleme-sar">
-        <canvas id="onizleme-kanvas"></canvas>
-      </div>
-
-      <button class="btn birincil buyuk" data-i="kur">Gezegenine in →</button>
-      <p class="ince-yazi">Hesap yok, kayıt yok, sunucu yok. Her şey bu cihazda doğar; arkadaşlarınla davet kodu ya da aynı Wi‑Fi ile bağlanırsın.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ============ ANA EKRAN ============ -->
-<section id="ekran-ana" class="ekran gizli">
+  <!-- ============ ÜST BAR ============ -->
   <header id="ust">
     <div class="ust-sol">
       <svg class="logo-kucuk"><use href="#i-logo"/></svg>
-      <div>
-        <div class="ust-baslik">VOID TRADERS</div>
-        <div id="ust-galaksi" class="ust-alt">—</div>
+      <div class="ust-ad">
+        <b id="ust-gezegen">—</b>
+        <span id="ust-galaksi">—</span>
       </div>
     </div>
-    <button class="ikon-btn" data-i="ayarlar" aria-label="Ayarlar"><svg><use href="#i-ayar"/></svg></button>
+    <div id="ust-kaynaklar" class="ust-kaynaklar"></div>
+    <div class="ust-sag">
+      <div id="ust-zaman" class="zaman-cip">—</div>
+      <button class="ikon-btn" data-i="ayarlar" aria-label="Ayarlar"><svg><use href="#i-ayar"/></svg></button>
+    </div>
   </header>
 
-  <main id="icerik">
+  <!-- ============ 3B SAHNE ============ -->
+  <section id="sahne">
+    <canvas id="gl"></canvas>
+    <div id="sahne-ust">
+      <span id="sahne-baslik">Galaksi</span>
+      <span id="sahne-alt" class="soluk"></span>
+    </div>
+    <div id="sahne-ipucu" class="sahne-ipucu">Sürükle: döndür · iki parmak: yakınlaştır · yıldıza dokun: seç</div>
+    <div id="secili-etiket" class="secili-etiket gizli"></div>
+    <div id="sahne-dugme" class="sahne-dugme">
+      <button class="yuvarlak" data-i="yakinlas" aria-label="Yakınlaştır">＋</button>
+      <button class="yuvarlak" data-i="uzaklas" aria-label="Uzaklaştır">－</button>
+    </div>
+  </section>
 
-    <!-- ================= GEZEGEN ================= -->
+  <!-- ============ PANEL ============ -->
+  <main id="panel">
+
+    <!-- GEZEGEN -->
     <section id="sayfa-gezegen" class="sayfa">
-      <div class="hero">
-        <canvas id="gezegen-kanvas"></canvas>
-        <div class="hero-uzeri">
-          <div id="gz-ad" class="hero-ad">—</div>
-          <div id="gz-alt" class="hero-alt">—</div>
+      <div class="kart">
+        <div class="kart-satir">
+          <span class="kart-baslik" id="gz-ad">—</span>
+          <span class="rozet" id="gz-rozet">—</span>
         </div>
-        <div id="gz-uyeler" class="hero-rozetler"></div>
+        <div id="gz-ozet" class="ozet-izgara"></div>
       </div>
-
-      <div id="gz-servet" class="servet-satir"></div>
-      <div id="gz-kaynaklar" class="kaynak-izgara"></div>
-
-      <div class="bolum-baslik"><span>Yapılar</span><span class="bolum-alt">seviye · üretim</span></div>
+      <div class="kart">
+        <div class="kart-baslik">Kaynaklar</div>
+        <div id="gz-kaynaklar" class="kaynak-izgara"></div>
+      </div>
+      <div class="bolum-baslik"><span>Yapılar</span><span class="bolum-alt">kaynakla inşa et</span></div>
       <div id="gz-binalar" class="dikey-liste"></div>
     </section>
 
-    <!-- ================= PAZAR ================= -->
+    <!-- GALAKSİ -->
+    <section id="sayfa-galaksi" class="sayfa gizli">
+      <div id="gl-merkez" class="kart merkez-kart"></div>
+      <div id="gl-secili" class="kart gizli"></div>
+      <div class="bolum-baslik"><span>Yıldızlar</span><span class="bolum-alt" id="gl-sayac"></span></div>
+      <div id="gl-liste" class="dikey-liste"></div>
+    </section>
+
+    <!-- ORDU -->
+    <section id="sayfa-ordu" class="sayfa gizli">
+      <div id="or-askerler" class="asker-serit"></div>
+      <div id="or-detay" class="kart"></div>
+      <div class="bolum-baslik"><span>Ordular</span><span class="bolum-alt" id="or-ordu-adet"></span></div>
+      <div id="or-ordular" class="dikey-liste"></div>
+    </section>
+
+    <!-- PAZAR -->
     <section id="sayfa-pazar" class="sayfa gizli">
       <div class="kart">
         <div class="kart-baslik">Yeni teklif</div>
@@ -152,47 +176,44 @@
           <div class="ti-satir"><span class="ti-ad r-kristal"><svg><use href="#i-kristal"/></svg>Kristal</span><input id="tv-4" class="girdi kucuk" type="number" inputmode="numeric" min="0" placeholder="0"><input id="ta-4" class="girdi kucuk" type="number" inputmode="numeric" min="0" placeholder="0"></div>
         </div>
         <button class="btn birincil tam" data-i="teklif-ver">Teklifi yayınla</button>
-        <p class="ince-yazi">Teklifin ağdaki herkese imzalı olarak duyurulur, 10 dakikada kendiliğinden düşer. Biri kabul edince iki taraf da sözleşmeyi imzalar; kaynaklar aynı anda el değiştirir.</p>
       </div>
-
       <div class="bolum-baslik"><span>Bekleyen işlemler</span></div>
       <div id="pz-bekleyen" class="dikey-liste"></div>
-
       <div class="bolum-baslik"><span>Açık teklifler</span><span id="pz-adet" class="bolum-alt"></span></div>
       <div id="pz-teklifler" class="dikey-liste"></div>
     </section>
 
-    <!-- ================= GALAKSİ ================= -->
-    <section id="sayfa-galaksi" class="sayfa gizli">
-      <div class="bolum-baslik"><span>Servet sıralaması</span><span class="bolum-alt">canlı</span></div>
-      <div id="gl-siralama" class="dikey-liste"></div>
-
+    <!-- SIRALAMA -->
+    <section id="sayfa-siralama" class="sayfa gizli">
+      <div class="cip-sira" id="sr-modlar">
+        <button class="cip aktif" data-i="siralama-mod" data-m="guc">Askerî güç</button>
+        <button class="cip" data-i="siralama-mod" data-m="servet">Servet</button>
+        <button class="cip" data-i="siralama-mod" data-m="yildiz">Yıldız</button>
+      </div>
+      <div id="sr-liste" class="dikey-liste"></div>
       <div class="bolum-baslik"><span>İttifaklar</span></div>
-      <div id="gl-paktlar" class="dikey-liste"></div>
-
+      <div id="sr-paktlar" class="dikey-liste"></div>
       <div class="bolum-baslik"><span>Galaksi akışı</span></div>
-      <div id="gl-akis" class="dikey-liste"></div>
+      <div id="sr-akis" class="dikey-liste"></div>
     </section>
 
-    <!-- ================= AĞ ================= -->
+    <!-- AĞ -->
     <section id="sayfa-ag" class="sayfa gizli">
       <div class="kart">
         <div class="kart-baslik">Davet kodun</div>
         <div id="ag-davet" class="davet-kodu">—</div>
         <div class="btn-sira">
           <button class="btn" data-i="davet-kopyala">Kodu kopyala</button>
-          <button class="btn" data-i="port-ac">Dış ağa aç (UPnP)</button>
+          <button id="ag-tor-btn" class="btn" data-i="tor-ac">Tor ağını başlat</button>
         </div>
+        <div id="ag-tor" class="ince-yazi">Tor: kapalı</div>
         <div id="ag-adresler" class="adres-liste"></div>
-        <p class="ince-yazi">Aynı Wi‑Fi'daki arkadaşların seni otomatik bulur. Farklı ağdakiler için davet kodunu gönder; router'ın UPnP'yi destekliyorsa “Dış ağa aç” dışarıdan bağlantıya kapı açar.</p>
       </div>
-
       <div class="kart">
         <div class="kart-baslik">Bir arkadaşına bağlan</div>
-        <input id="ag-girdi" class="girdi" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="VT1.… davet kodu ya da 192.168.1.20:41888">
+        <input id="ag-girdi" class="girdi" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="VT2.… davet kodu ya da 192.168.1.20:41888">
         <button class="btn birincil tam" data-i="baglan">Bağlan</button>
       </div>
-
       <div class="kart">
         <div class="kart-baslik">Wi‑Fi Direct <span class="rozet notr">internetsiz</span></div>
         <div id="ag-wifi-durum" class="wifi-durum">Hazır</div>
@@ -201,14 +222,12 @@
           <button class="btn" data-i="wifi-kes">Grubu kapat</button>
         </div>
         <div id="ag-wifi-liste" class="dikey-liste"></div>
-        <p class="ince-yazi">Wi‑Fi Direct ile iki telefon internet olmadan doğrudan buluşur. Bir cihaz grupta “grup sahibi” olur, diğerleri onun IP'sine otomatik bağlanır.</p>
       </div>
-
       <div class="bolum-baslik"><span>Bağlı eşler</span><span id="ag-es-adet" class="bolum-alt"></span></div>
       <div id="ag-esler" class="dikey-liste"></div>
     </section>
 
-    <!-- ================= SOHBET ================= -->
+    <!-- SOHBET -->
     <section id="sayfa-sohbet" class="sayfa gizli">
       <div id="sh-liste" class="sohbet-liste"></div>
       <div class="sohbet-girdi-sar">
@@ -219,16 +238,38 @@
 
   </main>
 
-  <nav id="alt-nav">
+  <!-- ============ ALT NAVİGASYON ============ -->
+  <nav id="nav">
     <button id="nav-gezegen" class="nav-btn aktif" data-i="sekme" data-s="gezegen"><svg><use href="#i-gezegen"/></svg><span>Gezegen</span></button>
-    <button id="nav-pazar" class="nav-btn" data-i="sekme" data-s="pazar"><svg><use href="#i-pazar"/></svg><span>Pazar</span></button>
     <button id="nav-galaksi" class="nav-btn" data-i="sekme" data-s="galaksi"><svg><use href="#i-galaksi"/></svg><span>Galaksi</span></button>
+    <button id="nav-ordu" class="nav-btn" data-i="sekme" data-s="ordu"><svg><use href="#i-ordu"/></svg><span>Ordu</span></button>
+    <button id="nav-pazar" class="nav-btn" data-i="sekme" data-s="pazar"><svg><use href="#i-pazar"/></svg><span>Pazar</span></button>
+    <button id="nav-siralama" class="nav-btn" data-i="sekme" data-s="siralama"><svg><use href="#i-siralama"/></svg><span>Sıralama</span></button>
     <button id="nav-ag" class="nav-btn" data-i="sekme" data-s="ag"><svg><use href="#i-ag"/></svg><span>Ağ</span></button>
     <button id="nav-sohbet" class="nav-btn" data-i="sekme" data-s="sohbet"><svg><use href="#i-sohbet"/></svg><span>Sohbet</span></button>
   </nav>
-</section>
 
-<!-- ============ TOAST ============ -->
+</div>
+
+<!-- ============ KURULUM ============ -->
+<div id="kurulum">
+  <div class="kart kurulum-kart">
+    <div class="marka">
+      <svg class="logo-buyuk"><use href="#i-logo"/></svg>
+      <div>
+        <h1>VOID<span>TRADERS</span></h1>
+        <p class="slogan">Sunucusuz galaktik imparatorluk · 3B · Tor + Wi‑Fi Direct</p>
+      </div>
+    </div>
+    <label class="etiket">Gezegeninin adı</label>
+    <input id="k-ad" class="girdi" type="text" maxlength="22" placeholder="ör. Aurelia" autocorrect="off" spellcheck="false">
+    <label class="etiket" style="margin-top:8px">Gezegen rengi</label>
+    <div id="k-renkler" class="renk-sec"></div>
+    <button class="btn birincil buyuk tam" style="margin-top:12px" data-i="kur">Gezegenine in →</button>
+    <p class="ince-yazi">Hesap yok, kayıt yok, sunucu yok. Her şey bu cihazda doğar; arkadaşlarınla Tor davet kodu, aynı Wi‑Fi ya da Wi‑Fi Direct ile bağlanırsın.</p>
+  </div>
+</div>
+
 <div id="toast" class="toast gizli"></div>
 
 <!-- ============ AYARLAR KAPLAMASI ============ -->
@@ -237,23 +278,37 @@
     <div class="kaplama-baslik">Ayarlar <button class="ikon-btn" data-i="ayar-kapat">✕</button></div>
     <label class="etiket">Gezegen adı</label>
     <input id="ay-ad" class="girdi" type="text" maxlength="22" autocorrect="off">
-    <label class="etiket" style="margin-top:14px">Galaksi adı (aynı olanlar birbirini bulur)</label>
+    <label class="etiket">Galaksi adı (aynı olanlar birbirini bulur)</label>
     <input id="ay-galaksi" class="girdi" type="text" maxlength="24" autocorrect="off" spellcheck="false">
-    <button class="btn birincil tam" style="margin-top:16px" data-i="ayar-kaydet">Kaydet</button>
-    <button class="btn tam" style="margin-top:10px" data-i="guncelleme-denetle">Güncellemeyi denetle</button>
+    <button class="btn birincil tam" style="margin-top:10px" data-i="ayar-kaydet">Kaydet</button>
+    <button class="btn tam" style="margin-top:8px" data-i="guncelleme-denetle">Güncellemeyi denetle</button>
     <div id="ay-bilgi" class="ince-yazi"></div>
   </div>
 </div>
 
-<!-- ============ İTTİFAK ÖNERİ KAPLAMASI ============ -->
+<!-- ============ İTTİFAK ÖNERİ / HEDEF KAPLAMASI ============ -->
 <div id="pakt-kaplama" class="kaplama gizli">
   <div class="kaplama-kart">
     <div class="kaplama-baslik" id="pk-baslik">İttifak öner</div>
     <label class="etiket">İttifak adı</label>
     <input id="pk-ad" class="girdi" type="text" maxlength="24" placeholder="ör. Yıldız Paktı" autocorrect="off">
-    <div class="btn-sira" style="margin-top:16px">
+    <div class="btn-sira" style="margin-top:10px">
       <button class="btn birincil" data-i="pakt-oner-gonder">Öner</button>
       <button class="btn" data-i="pakt-oner-kapat">Vazgeç</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ORDU GÖNDERME KAPLAMASI ============ -->
+<div id="ordu-kaplama" class="kaplama gizli">
+  <div class="kaplama-kart genis">
+    <div class="kaplama-baslik" id="ok-baslik">Ordu gönder</div>
+    <div id="ok-hedef" class="ince-yazi"></div>
+    <div id="ok-birimler" class="dikey-liste"></div>
+    <div id="ok-ozet" class="ozet-satir"></div>
+    <div class="btn-sira">
+      <button class="btn birincil" data-i="ordu-gonder">Gönder</button>
+      <button class="btn" data-i="ordu-iptal">Vazgeç</button>
     </div>
   </div>
 </div>
@@ -265,11 +320,14 @@
     <div class="gunc-baslik">Yeni sürüm gerekli</div>
     <div id="gn-surum" class="gunc-surum">—</div>
     <div id="gn-notlar" class="gunc-notlar"></div>
-    <button class="btn birincil buyuk tam" data-i="guncelleme-ac">GitHub'dan indir</button>
-    <p class="ince-yazi">Yeni sürümü tarayıcıdan indirip kurunca uygulama yeniden açılır. Bu ekran sürüm güncellenene kadar kapanmaz; eski sürümle oyuna girilemez.</p>
+    <div id="gn-cubuk" class="gunc-cubuk"><i id="gn-cubuk-ic"></i></div>
+    <div id="gn-durum" class="ince-yazi">—</div>
+    <button id="gn-btn" class="btn birincil buyuk tam" data-i="guncelleme-indir">İndir ve kur</button>
+    <p class="ince-yazi">Yeni sürüm uygulamanın içinden indirilir (tarayıcı açılmaz), imzası doğrulanır ve kurulur. Kurulum bitince indirilen APK silinir. Bu ekran sürüm güncellenene kadar kapanmaz.</p>
   </div>
 </div>
 
+<script src="three.min.js"></script>
 <script src="uygulama.js"></script>
 </body>
 </html>

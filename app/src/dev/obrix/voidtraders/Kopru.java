@@ -77,6 +77,7 @@ public final class Kopru implements Dugum.Arayuz {
         m.put("wifiIzin", act.wifiIzinVar());
         m.put("wifiDurum", act.wifiDurum());
         m.put("wifiCihazlar", act.wifiCihazlarJson());
+        m.put("tor", act.torDurumJson());
         Map<String, Object> g = Guncelleme.kayitli(act, act.surumKodu());
         m.put("guncelleme", g == null ? "" : Json.yaz(g));
         return Json.yaz(m);
@@ -105,6 +106,31 @@ public final class Kopru implements Dugum.Arayuz {
     @JavascriptInterface
     public void yukselt(int b) {
         sonuc(dugum.yukselt(b));
+    }
+
+    @JavascriptInterface
+    public void askerUret(String tip, int adet) {
+        sonuc(dugum.askerUret(tip, adet));
+    }
+
+    @JavascriptInterface
+    public void askerYukselt(String tip) {
+        sonuc(dugum.askerYukselt(tip));
+    }
+
+    @JavascriptInterface
+    public void orduYolla(String gorev, String hedef, String adetJson) {
+        sonuc(dugum.orduYolla(gorev, hedef, adetJson));
+    }
+
+    @JavascriptInterface
+    public void orduGeri(String id) {
+        sonuc(dugum.orduGeri(id));
+    }
+
+    @JavascriptInterface
+    public void savas(String id) {
+        sonuc(dugum.savas(id));
     }
 
     @JavascriptInterface
@@ -148,8 +174,13 @@ public final class Kopru implements Dugum.Arayuz {
     }
 
     @JavascriptInterface
-    public void portAc() {
-        act.portAc();
+    public void torAc() {
+        act.torBasla();
+    }
+
+    @JavascriptInterface
+    public void torKapat() {
+        act.torKapat();
     }
 
     @JavascriptInterface
@@ -173,8 +204,13 @@ public final class Kopru implements Dugum.Arayuz {
     }
 
     @JavascriptInterface
-    public void guncellemeAc() {
-        act.guncellemeAc();
+    public void guncellemeIndir() {
+        act.guncellemeIndir();
+    }
+
+    @JavascriptInterface
+    public void guncellemeKur() {
+        act.guncellemeKur();
     }
 
     @JavascriptInterface

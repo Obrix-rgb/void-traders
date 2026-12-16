@@ -8,7 +8,8 @@ mkdir -p yap/test
 echo "== TestCekirdek + TestAg derle =="
 javac -nowarn -encoding UTF-8 -d yap/test \
   $SRC/Json.java $SRC/Kripto.java $SRC/Kimlik.java $SRC/Kurallar.java $SRC/Miktar.java \
-  $SRC/Gezegen.java $SRC/Olay.java $SRC/Defter.java $SRC/Pazar.java $SRC/Ag.java $SRC/Dugum.java \
+  $SRC/Gezegen.java $SRC/Olay.java $SRC/Asker.java $SRC/Galaksi.java $SRC/Ordu.java \
+  $SRC/Defter.java $SRC/Pazar.java $SRC/Ag.java $SRC/Socks.java $SRC/Dugum.java \
   tools/TestCekirdek.java tools/TestAg.java
 
 echo "== TestCekirdek =="

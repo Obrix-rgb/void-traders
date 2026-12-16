@@ -33,8 +33,8 @@ public final class Dugum implements Ag.Dinleyici {
         public String ad = "";
         public String galaksi = "";
         public int renk;
-        public String surum = "1.0.0";
-        public int kod = 10000;
+        public String surum = "2.0.0";
+        public int kod = 20000;
     }
 
     private final Kimlik kimlik;
@@ -45,6 +45,7 @@ public final class Dugum implements Ag.Dinleyici {
     private Ag ag;
     private int port;
     private volatile String disAdres;
+    private volatile String onion = "";
     private final LinkedHashMap<String, List<String>> bilinenAdresler = new LinkedHashMap<>();
     private final LinkedHashMap<String, Map<String, Object>> bekleyenKabul = new LinkedHashMap<>();
     private final LinkedHashMap<String, Map<String, Object>> imzaBekleyen = new LinkedHashMap<>();
@@ -58,6 +59,7 @@ public final class Dugum implements Ag.Dinleyici {
         this.profil = profil;
         this.arayuz = arayuz;
         this.defter = new Defter(depo);
+        this.defter.galaksiAta(profil.galaksi);
         this.defter.gozlemci(new Defter.Gozlemci() {
             @Override
             public void degisti() {
@@ -89,7 +91,9 @@ public final class Dugum implements Ag.Dinleyici {
     // ------------------------------------------------------------------ yaşam döngüsü
     public synchronized void baslat() {
         if (calisiyor) return;
+        defter.galaksiAta(profil.galaksi);
         defter.yukle();
+        defter.ilerlet(System.currentTimeMillis());
         if (profil.kurulu && defter.gezegen(kimlik.dugumId) == null) {
             kurOlayiEkle(System.currentTimeMillis());
         }
@@ -119,6 +123,7 @@ public final class Dugum implements Ag.Dinleyici {
 
     private void periyodik() {
         try {
+            defter.ilerlet(System.currentTimeMillis());
             degisti();
             long simdi = System.currentTimeMillis();
             synchronized (bilinenAdresler) {
@@ -165,6 +170,7 @@ public final class Dugum implements Ag.Dinleyici {
         if (profil.galaksi == null || profil.galaksi.isEmpty()) {
             profil.galaksi = "Nebula-" + (1000 + new Random().nextInt(9000));
         }
+        defter.galaksiAta(profil.galaksi);
         if (arayuz != null) arayuz.profilDegisti();
         if (defter.gezegen(kimlik.dugumId) == null) kurOlayiEkle(System.currentTimeMillis());
         degisti();
@@ -199,6 +205,7 @@ public final class Dugum implements Ag.Dinleyici {
         if (g.isEmpty()) return "Galaksi adı boş olamaz";
         if (g.equals(profil.galaksi)) return null;
         profil.galaksi = g;
+        defter.galaksiAta(g);
         if (ag != null) ag.tumunuKapat();
         synchronized (bilinenAdresler) {
             bilinenAdresler.clear();
@@ -208,11 +215,12 @@ public final class Dugum implements Ag.Dinleyici {
         return null;
     }
 
+    // ------------------------------------------------------------------ ekonomi
     public synchronized String yukselt(int b) {
-        if (b < 0 || b > 5) return "Geçersiz bina";
+        if (b < 0 || b >= Kurallar.BINA_SAYISI) return "Geçersiz bina";
+        defter.ilerlet(System.currentTimeMillis());
         Gezegen g = defter.gezegen(kimlik.dugumId);
         if (g == null) return "Önce gezegenini kur";
-        g.otur(System.currentTimeMillis());
         int sv = g.bina[b];
         if (sv >= Kurallar.MAX_SEVIYE) return "En üst seviyeye ulaştı";
         if (g.kredi < Kurallar.krediMaliyet(sv)) return "Yetersiz kredi";
@@ -228,15 +236,161 @@ public final class Dugum implements Ag.Dinleyici {
         return null;
     }
 
+    public synchronized String askerUret(String tipAd, int adet) {
+        int tip = Asker.tip(tipAd);
+        if (tip < 0) return "Geçersiz asker türü";
+        if (adet <= 0) return "Adet en az 1 olmalı";
+        if (adet > 100000) adet = 100000;
+        defter.ilerlet(System.currentTimeMillis());
+        Gezegen g = defter.gezegen(kimlik.dugumId);
+        if (g == null) return "Önce gezegenini kur";
+        if (g.bina[Kurallar.Kisla] < Asker.KISLA_GEREK[tip]) {
+            return "Kışla seviyesi " + Asker.KISLA_GEREK[tip] + " gerekli";
+        }
+        long kredi = Asker.uretimKredi(tip, adet);
+        long[] r = Asker.uretimKaynak(tip, adet);
+        if (g.kredi < kredi) return "Yetersiz kredi (" + kredi + " ₡ gerekli)";
+        for (int i = 0; i < 5; i++) {
+            if (g.kaynak[i] < r[i]) return "Yetersiz " + Kurallar.KAYNAK_AD[i];
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("tip", tipAd);
+        body.put("adet", (long) adet);
+        Map<String, Object> ev = Olay.tek("asker-uret", body, kimlik, System.currentTimeMillis());
+        if (!"ok".equals(defter.ekle(ev))) return "Üretim uygulanamadı";
+        evtYayinla(ev);
+        return null;
+    }
+
+    public synchronized String askerYukselt(String tipAd) {
+        int tip = Asker.tip(tipAd);
+        if (tip < 0) return "Geçersiz asker türü";
+        defter.ilerlet(System.currentTimeMillis());
+        Gezegen g = defter.gezegen(kimlik.dugumId);
+        if (g == null) return "Önce gezegenini kur";
+        int sv = g.askerSv[tip];
+        if (sv >= Asker.MAX_SV) return "En üst seviyeye ulaştı";
+        if (sv >= g.bina[Kurallar.Kisla]) return "Kışla seviyesi " + (sv + 1) + " gerekli";
+        long kredi = Asker.yukseltKredi(tip, sv);
+        long[] r = Asker.yukseltKaynak(tip, sv);
+        if (g.kredi < kredi) return "Yetersiz kredi";
+        for (int i = 0; i < 5; i++) if (g.kaynak[i] < r[i]) return "Yetersiz " + Kurallar.KAYNAK_AD[i];
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("tip", tipAd);
+        Map<String, Object> ev = Olay.tek("asker-yukselt", body, kimlik, System.currentTimeMillis());
+        if (!"ok".equals(defter.ekle(ev))) return "Yükseltme uygulanamadı";
+        evtYayinla(ev);
+        return null;
+    }
+
+    public synchronized String orduYolla(String gorev, String hedef, String adetJson) {
+        long[] adet = adetOku(adetJson);
+        if (adet == null) return "Geçersiz birlik listesi";
+        if (Asker.toplam(adet) <= 0) return "En az bir birlik seç";
+        defter.ilerlet(System.currentTimeMillis());
+        Gezegen g = defter.gezegen(kimlik.dugumId);
+        if (g == null) return "Önce gezegenini kur";
+        for (int i = 0; i < Asker.ID.length; i++) {
+            if (adet[i] < 0) return "Geçersiz adet";
+            if (adet[i] > g.asker[i]) return "Yeterli " + Asker.AD[i] + " yok";
+        }
+        long ts = System.currentTimeMillis();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", Kripto.rastgeleHex(6));
+        body.put("gorev", gorev);
+        int yi = -1;
+        String oyuncu = "";
+        if ("yildiz".equals(gorev)) {
+            yi = (int) Json.sayi(hedef, -1);
+            if (yi < 0 || yi >= Galaksi.YILDIZ_SAYISI) return "Geçersiz yıldız";
+            if (defter.yildizKoruma(yi) > ts) return "Bu yıldız koruma altında — saldırılamaz";
+        } else if ("merkez".equals(gorev)) {
+            yi = -1;
+        } else if ("gezegen".equals(gorev)) {
+            oyuncu = hedef == null ? "" : hedef;
+            if (!defter.oyuncuVar(oyuncu)) return "Hedef gezegen bulunamadı";
+            if (oyuncu.equals(kimlik.dugumId)) return "Kendine saldıramazsın";
+            if (defter.paktVar(kimlik.dugumId, oyuncu)) return "Müttefikine saldıramazsın";
+        } else {
+            return "Geçersiz görev";
+        }
+        body.put("y", (long) yi);
+        body.put("oyuncu", oyuncu);
+        body.put("adet", adet);
+        Map<String, Object> ev = Olay.tek("ordu-yolla", body, kimlik, ts);
+        String r = defter.ekle(ev);
+        if (!"ok".equals(r)) return "Ordu yola çıkarılamadı (" + r + ")";
+        evtYayinla(ev);
+        return null;
+    }
+
+    public synchronized String orduGeri(String id) {
+        defter.ilerlet(System.currentTimeMillis());
+        Ordu o = defter.ordu(id);
+        if (o == null || !kimlik.dugumId.equals(o.sahip)) return "Ordu bulunamadı";
+        if ("donuyor".equals(o.durum)) return "Ordu zaten dönüyor";
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", id);
+        Map<String, Object> ev = Olay.tek("ordu-geri", body, kimlik, System.currentTimeMillis());
+        if (!"ok".equals(defter.ekle(ev))) return "Geri çağırma uygulanamadı";
+        evtYayinla(ev);
+        return null;
+    }
+
+    public synchronized String savas(String id) {
+        long ts = System.currentTimeMillis();
+        defter.ilerlet(ts);
+        Ordu o = defter.ordu(id);
+        if (o == null || !kimlik.dugumId.equals(o.sahip)) return "Ordu bulunamadı";
+        if (!"bekliyor".equals(o.durum)) return "Ordu henüz hedefte değil";
+        if (ts < o.varisTs) return "Ordu yolda";
+        if ("yildiz".equals(o.gorev)) {
+            int yi = o.yildiz;
+            if (defter.yildizKoruma(yi) > ts) return "Hedef koruma altında";
+        } else if ("merkez".equals(o.gorev)) {
+            if (defter.merkezKoruma() > ts) return "Galaktik Merkez koruma altında";
+            if (!Galaksi.hucumGunu(ts, defter.ilkKur())) return "Hücum penceresi kapalı — yılın son günlerini bekle";
+        } else if ("gezegen".equals(o.gorev)) {
+            Gezegen h = defter.gezegen(o.hedef);
+            if (h == null) return "Hedef bulunamadı";
+            if (defter.paktVar(kimlik.dugumId, o.hedef)) return "Müttefikine saldıramazsın";
+            if (kimlik.dugumId.equals(h.haracAlan) && ts < h.haracBitis) return "Bu gezegen zaten haraca bağlı";
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", id);
+        Map<String, Object> ev = Olay.tek("savas", body, kimlik, ts);
+        String r = defter.ekle(ev);
+        if (!"ok".equals(r)) return "Savaş uygulanamadı (" + r + ")";
+        evtYayinla(ev);
+        return null;
+    }
+
+    private static long[] adetOku(String json) {
+        try {
+            Object o = Json.ayristir(json);
+            if (!(o instanceof Iterable)) return null;
+            long[] r = new long[Asker.ID.length];
+            int i = 0;
+            for (Object v : (Iterable<?>) o) {
+                if (i >= r.length) break;
+                r[i++] = Json.sayi(v, 0);
+            }
+            return r;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ pazar / ittifak / sohbet
     public synchronized String teklifVer(Map<String, Object> verMap, Map<String, Object> alMap) {
         Miktar ver = Miktar.oku(verMap);
         Miktar al = Miktar.oku(alMap);
         if (ver == null || al == null || !ver.gecerli() || !al.gecerli() || (ver.bos() && al.bos())) {
             return "Geçersiz miktar";
         }
+        defter.ilerlet(System.currentTimeMillis());
         Gezegen g = defter.gezegen(kimlik.dugumId);
         if (g == null) return "Önce gezegenini kur";
-        g.otur(System.currentTimeMillis());
         if (!g.yeter(ver)) return "Teklif için yeterli kaynağın yok";
         Map<String, Object> m = Pazar.teklifOlustur(kimlik, profil.ad, ver, al, System.currentTimeMillis());
         pazar.teklifEkle(m);
@@ -388,12 +542,30 @@ public final class Dugum implements Ag.Dinleyici {
         return null;
     }
 
+    // ------------------------------------------------------------------ ağ / Tor
     public synchronized String baglan(String hedef) {
         if (hedef == null || hedef.trim().isEmpty()) return "Adres boş";
         hedef = hedef.trim();
         String ip;
         int p = Ag.ILK_PORT;
-        if (hedef.startsWith("VT1.")) {
+        if (hedef.startsWith("VT2.")) {
+            try {
+                String j = new String(Base64.getUrlDecoder().decode(hedef.substring(4).trim()), StandardCharsets.UTF_8);
+                Map<String, Object> m = Json.nesneOku(j);
+                ip = Json.al(m, "o", "");
+                p = (int) Json.sayi(m.get("p"), Ag.ILK_PORT);
+                String g = Json.al(m, "g", "");
+                if (!g.isEmpty() && !g.equalsIgnoreCase(profil.galaksi == null ? "" : profil.galaksi)) {
+                    galaksiDegistir(g);
+                }
+                if (ip.isEmpty()) return "Davet kodunda adres yok";
+                if (onion.isEmpty() && arayuz != null) {
+                    arayuz.bilgi("bilgi", "Tor başlatılıyor… ilk bağlantı 30 saniyeye kadar sürebilir");
+                }
+            } catch (Exception e) {
+                return "Davet kodu okunamadı";
+            }
+        } else if (hedef.startsWith("VT1.")) {
             try {
                 String j = new String(Base64.getUrlDecoder().decode(hedef.substring(4).trim()), StandardCharsets.UTF_8);
                 Map<String, Object> m = Json.nesneOku(j);
@@ -418,7 +590,7 @@ public final class Dugum implements Ag.Dinleyici {
         }
         if (ip == null || ip.isEmpty()) return "Adres anlaşılamadı";
         if (ag != null) ag.adresEkle(ip, p);
-        if (arayuz != null) arayuz.bilgi("bilgi", "Bağlantı deneniyor: " + ip + ":" + p);
+        if (arayuz != null) arayuz.bilgi("bilgi", "Bağlantı deneniyor: " + (ip.length() > 20 ? ip.substring(0, 12) + "…onion" : ip) + ":" + p);
         return null;
     }
 
@@ -432,13 +604,22 @@ public final class Dugum implements Ag.Dinleyici {
         degisti();
     }
 
+    public synchronized void onionAyarla(String adres) {
+        onion = adres == null ? "" : adres.trim();
+        degisti();
+    }
+
+    public String onion() {
+        return onion;
+    }
+
     // ------------------------------------------------------------------ Ağ geri bildirimleri
     @Override
     public Map<String, Object> merhaba() {
         String nonce = Kripto.rastgeleHex(8);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("t", "merhaba");
-        m.put("v", 1L);
+        m.put("v", 2L);
         m.put("n", kimlik.dugumId);
         m.put("p", kimlik.pubB64);
         m.put("ad", profil.ad);
@@ -453,6 +634,7 @@ public final class Dugum implements Ag.Dinleyici {
             int i = disAdres.lastIndexOf(':');
             if (i > 0) adr.add(adresNesnesi(disAdres.substring(0, i), (int) Json.sayi(disAdres.substring(i + 1), port)));
         }
+        if (!onion.isEmpty()) adr.add(adresNesnesi(onion, port));
         m.put("adresler", adr);
         return m;
     }
@@ -467,7 +649,8 @@ public final class Dugum implements Ag.Dinleyici {
     @Override
     public boolean merhabaKabul(Map<String, Object> m) {
         try {
-            if (Json.sayi(m.get("v"), 0) != 1) return false;
+            long v = Json.sayi(m.get("v"), 0);
+            if (v != 1 && v != 2) return false;
             String n = Json.al(m, "n", "");
             String p = Json.al(m, "p", "");
             PublicKey acik = Kripto.acikAnahtar(p);
@@ -550,7 +733,7 @@ public final class Dugum implements Ag.Dinleyici {
         if (!profil.kurulu) return null;
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("t", "ilan");
-        m.put("v", 1L);
+        m.put("v", 2L);
         m.put("n", kimlik.dugumId);
         m.put("ad", profil.ad);
         m.put("g", profil.galaksi);
@@ -782,6 +965,7 @@ public final class Dugum implements Ag.Dinleyici {
             return;
         }
         long ts = System.currentTimeMillis();
+        defter.ilerlet(ts);
         Map<String, Object> b = new LinkedHashMap<>();
         b.put("a", kimlik.dugumId);
         b.put("b", kabulEden);
@@ -832,6 +1016,7 @@ public final class Dugum implements Ag.Dinleyici {
         if (!Kripto.dogrula(ap, Olay.ciftMetin(b), sa)) return;
         long tsb = Json.sayi(b.get("ts"), 0);
         if (Math.abs(System.currentTimeMillis() - tsb) > 10L * 60_000L) return;
+        defter.ilerlet(System.currentTimeMillis());
         String hata = defter.ticaretHata(b);
         if (hata != null) {
             retGonder(from, Json.al(m, "id", ""), hata);
@@ -944,6 +1129,8 @@ public final class Dugum implements Ag.Dinleyici {
 
     // ------------------------------------------------------------------ görünüm (UI'ya giden JSON)
     public synchronized String durumJson() {
+        long simdi = System.currentTimeMillis();
+        defter.ilerlet(simdi);
         Map<String, Object> d = new LinkedHashMap<>();
         Map<String, Object> ben = new LinkedHashMap<>();
         ben.put("id", kimlik.dugumId);
@@ -952,6 +1139,7 @@ public final class Dugum implements Ag.Dinleyici {
         ben.put("renk", (long) profil.renk);
         ben.put("port", (long) port);
         ben.put("dis", disAdres);
+        ben.put("onion", onion);
         ben.put("davet", davetKodu());
         ben.put("surum", profil.surum);
         ben.put("kod", (long) profil.kod);
@@ -962,30 +1150,152 @@ public final class Dugum implements Ag.Dinleyici {
         d.put("ben", ben);
 
         List<Map<String, Object>> paktlar = defter.paktListesi();
-        List<Map<String, Object>> dugumler = new ArrayList<>();
+        List<Map<String, Object>> oyuncular = new ArrayList<>();
         for (Gezegen g : defter.gezegenler()) {
             Map<String, Object> j = g.json();
             boolean cevrimici = g.id.equals(kimlik.dugumId) || (ag != null && ag.esBul(g.id) != null);
             j.put("cevrimici", cevrimici);
             j.put("ben", g.id.equals(kimlik.dugumId));
+            j.put("guc", Math.round(defter.askeriGuc(g.id)));
+            j.put("yildizSayisi", (long) defter.oyuncuYildizSayisi(g.id));
+            double[] konum = Galaksi.anaGezegen(g.id);
+            j.put("x", konum[0]);
+            j.put("y", konum[1]);
+            j.put("z", konum[2]);
+            Defter.Bonus bn = defter.bonus(g.id);
+            Map<String, Object> bj = new LinkedHashMap<>();
+            bj.put("kaynak", bn.kaynak);
+            bj.put("kredi", bn.kredi);
+            bj.put("saldiri", bn.saldiri);
+            bj.put("savunma", bn.savunma);
+            bj.put("hiz", bn.hiz);
+            bj.put("maden", bn.maden);
+            j.put("bonus", bj);
+            j.put("merkez", g.id.equals(defter.merkezSahip()));
             List<Object> adlar = new ArrayList<>();
             for (Map<String, Object> p : paktlar) {
                 if (Boolean.TRUE.equals(p.get("bozuk"))) continue;
                 if (g.id.equals(p.get("a")) || g.id.equals(p.get("b"))) adlar.add(p.get("ad"));
             }
             j.put("paktlar", adlar);
-            dugumler.add(j);
+            oyuncular.add(j);
         }
-        d.put("dugumler", dugumler);
+        d.put("oyuncular", oyuncular);
+
+        // ---- yıldızlar ve merkez ----
+        Galaksi.Yildiz[] ys = Galaksi.uret(profil.galaksi);
+        List<Map<String, Object>> yildizlar = new ArrayList<>();
+        for (Galaksi.Yildiz y : ys) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("i", (long) y.i);
+            m.put("ad", y.ad);
+            m.put("sistem", y.sistem);
+            m.put("x", y.x);
+            m.put("y", y.y);
+            m.put("z", y.z);
+            m.put("tur", (long) y.tur);
+            m.put("maden", (long) y.maden);
+            m.put("zenginlik", (long) y.zenginlik);
+            m.put("savunma", (long) y.savunma);
+            String sahip = defter.yildizSahip(y.i);
+            m.put("sahip", sahip);
+            m.put("korumaBitis", defter.yildizKoruma(y.i));
+            m.put("benim", kimlik.dugumId.equals(sahip));
+            m.put("gezegenler", y.gezegenler);
+            yildizlar.add(m);
+        }
+        d.put("yildizlar", yildizlar);
+        Map<String, Object> merkez = new LinkedHashMap<>();
+        merkez.put("ad", Galaksi.MERKEZ_AD);
+        merkez.put("sahip", defter.merkezSahip());
+        merkez.put("korumaBitis", defter.merkezKoruma());
+        merkez.put("fetihTs", defter.merkezFetihTs());
+        merkez.put("savunma", (long) Galaksi.MERKEZ_SAVUNMA);
+        merkez.put("benim", kimlik.dugumId.equals(defter.merkezSahip()));
+        d.put("merkez", merkez);
+
+        // ---- ordular ----
+        List<Map<String, Object>> ordular = new ArrayList<>();
+        for (Ordu o : defter.ordular()) {
+            Map<String, Object> j = o.json();
+            Gezegen sg = defter.gezegen(o.sahip);
+            j.put("sahipAd", sg == null ? "" : sg.ad);
+            j.put("hedefAd", hedefAdi(o));
+            j.put("toplam", o.toplam());
+            j.put("benim", kimlik.dugumId.equals(o.sahip));
+            ordular.add(j);
+        }
+        d.put("ordular", ordular);
+
+        // ---- zaman ----
+        long ilk = defter.ilkKur();
+        Map<String, Object> zaman = new LinkedHashMap<>();
+        zaman.put("ilkKur", ilk);
+        zaman.put("simdi", simdi);
+        zaman.put("gun", Galaksi.gunIndex(simdi, ilk) + 1);
+        zaman.put("yil", (long) Galaksi.yilNo(simdi, ilk));
+        zaman.put("yilGun", (long) (Galaksi.yilGun(simdi, ilk) + 1));
+        zaman.put("hucumAcik", Galaksi.hucumGunu(simdi, ilk));
+        zaman.put("hucumSonraki", Galaksi.hucumSonraki(simdi, ilk));
+        d.put("zaman", zaman);
+
         d.put("paktlar", paktlar);
-        d.put("teklifler", pazar.teklifListesi(System.currentTimeMillis()));
+        d.put("teklifler", pazar.teklifListesi(simdi));
         d.put("sohbet", pazar.sohbetListesi());
         d.put("esler", esListesi());
         d.put("bekleyen", bekleyenJson());
         d.put("akis", defter.akisListesi());
         d.put("olaySayisi", (long) defter.olaySayisi());
-        d.put("saat", System.currentTimeMillis());
+        d.put("saat", simdi);
+        d.put("sabitler", sabitlerJson());
         return Json.yaz(d);
+    }
+
+    private String hedefAdi(Ordu o) {
+        if ("merkez".equals(o.gorev)) return Galaksi.MERKEZ_AD;
+        if ("yildiz".equals(o.gorev)) {
+            Galaksi.Yildiz z = Galaksi.yildiz(profil.galaksi, o.yildiz);
+            return z == null ? "Yıldız #" + o.yildiz : z.ad;
+        }
+        Gezegen g = defter.gezegen(o.hedef);
+        return g == null ? "Gezegen" : g.ad;
+    }
+
+    private Map<String, Object> sabitlerJson() {
+        Map<String, Object> s = new LinkedHashMap<>();
+        s.put("gunMs", Kurallar.GUN_MS);
+        s.put("yilGun", (long) Kurallar.YIL_GUN);
+        s.put("korumaGun", (long) Kurallar.KORUMA_GUN);
+        s.put("haracGun", (long) Kurallar.HARAC_GUN);
+        s.put("haracOran", Kurallar.HARAC_ORAN);
+        s.put("hucumSonGun", (long) Kurallar.HUCUM_SON_GUN);
+        s.put("maxSeviye", (long) Kurallar.MAX_SEVIYE);
+        s.put("kaynakAd", Kurallar.KAYNAK_AD);
+        s.put("binaAd", Kurallar.BINA_AD);
+        s.put("binaAna", Kurallar.ANA);
+        s.put("binaYan", Kurallar.YAN);
+        s.put("tabanFiyat", Kurallar.TABAN_FIYAT);
+        s.put("askerId", Asker.ID);
+        s.put("askerAd", Asker.AD);
+        s.put("askerKisa", Asker.KISA);
+        s.put("askerOzelAd", Asker.OZEL_AD);
+        s.put("askerOzel", Asker.OZEL);
+        s.put("askerSal", Asker.SAL);
+        s.put("askerSav", Asker.SAV);
+        s.put("askerHiz", Asker.HIZ);
+        s.put("askerKredi", Asker.KREDI);
+        s.put("askerMalzeme", Asker.MALZEME);
+        s.put("askerKisla", Asker.KISLA_GEREK);
+        s.put("askerMaden", Asker.MADEN_GUC);
+        s.put("askerMaxSv", (long) Asker.MAX_SV);
+        s.put("turAd", Galaksi.TUR_AD);
+        s.put("turKisa", Galaksi.TUR_KISA);
+        s.put("turBonus", Galaksi.TUR_BONUS);
+        s.put("turDeger", Galaksi.TUR_DEGER);
+        s.put("turRenk", Galaksi.TUR_RENK);
+        s.put("merkezBonus", Galaksi.MERKEZ_BONUS);
+        s.put("yildizSayisi", (long) Galaksi.YILDIZ_SAYISI);
+        return s;
     }
 
     private List<Map<String, Object>> esListesi() {
@@ -999,6 +1309,7 @@ public final class Dugum implements Ag.Dinleyici {
             m.put("ip", e.ip());
             m.put("port", (long) e.port);
             m.put("yon", e.baslatti ? "giden" : "gelen");
+            m.put("tor", e.ip().endsWith(".onion"));
             m.put("son", e.sonGorulme);
             l.add(m);
         }
@@ -1044,6 +1355,15 @@ public final class Dugum implements Ag.Dinleyici {
     }
 
     public synchronized String davetKodu() {
+        if (!onion.isEmpty()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("o", onion);
+            m.put("p", (long) port);
+            m.put("g", profil.galaksi == null ? "" : profil.galaksi);
+            m.put("n", kimlik.dugumId.substring(0, 6));
+            return "VT2." + Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(Json.yaz(m).getBytes(StandardCharsets.UTF_8));
+        }
         String ip = null;
         int p = port;
         if (disAdres != null) {

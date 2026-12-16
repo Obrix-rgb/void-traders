@@ -94,7 +94,7 @@ public final class TestAg {
     }
 
     static Map<String, Object> gezegen(Map<String, Object> dunya, String id) {
-        for (Object o : dizi(dunya, "dugumler")) {
+        for (Object o : dizi(dunya, "oyuncular")) {
             Map<String, Object> g = cast(o);
             if (id.equals(g.get("id"))) return g;
         }
