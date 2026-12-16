@@ -35,9 +35,10 @@
 
 ## Testler
 - `TestCekirdek` 60/60 (imza, defter, ekonomi, ticaret, çift harcama, ittifak, kalıcılık)
-- `TestAg` 30/30 (3–4 düğüm gerçek TCP: senkron, teklif→kabul→sözleşme, ittifak, sohbet, PEX, davet kodu, kopma)
+- `TestAg` 32/32 (3–4 düğüm gerçek TCP: senkron, teklif→kabul→sözleşme, ittifak, sohbet, PEX, davet kodu, kopma)
 - `ui_test.js` 94/94 (mini DOM: kurulum, 5 sekme, formlar, kaplamalar, zorunlu güncelleme)
 - `TestVault` 2/2 (vt.dat çözme; yanlış imzayla red)
+- `TestGuncelleme` 3/3 (imza doğrulama, gömülü açık anahtar, bozuk imza reddi)
 
 ## Bilinenler
 - Cihazda elle oyun testi bu ortamda yapılamadı (derleme + JVM/ağ/arayüz testleri geçti).

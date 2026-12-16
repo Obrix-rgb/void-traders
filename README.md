@@ -198,9 +198,10 @@ APK'da `assets/vt.dat` dışında ham arayüz dosyası bulunmamalıdır (derleme
 | Test | Kapsam | Sonuç |
 |---|---|---|
 | `TestCekirdek` | imza, kanonik JSON, defter, üretim, yükseltme, ticaret, çift harcama, ittifak, kalıcılık | 60/60 |
-| `TestAg` | 3–4 düğüm gerçek TCP, senkron, teklif→kabul→sözleşme, ittifak, sohbet, PEX, davet kodu, kopma | 30/30 |
+| `TestAg` | 3–4 düğüm gerçek TCP, senkron, teklif→kabul→sözleşme, ittifak, sohbet, PEX, davet kodu, kopma | 32/32 |
 | `ui_test.js` | arayüz duman testi: kurulum, 5 sekme, teklif formu, kabul/iptal, ittifak, ağ, wifi, sohbet, ayarlar, zorunlu güncelleme kaplaması | 94/94 |
 | `TestVault` | vt.dat çözme, yanlış imzayla red | 2/2 |
+| `TestGuncelleme` | update.json imza doğrulama, gömülü açık anahtar eşleşmesi, bozuk imza reddi | 3/3 |
 
 ## Bilinen sınırlar
 
