@@ -41,6 +41,18 @@ public final class Kurallar {
     /** Galaktik Merkez yalnız yılın son kaç oyun gününde saldırılabilir. */
     public static final int HUCUM_SON_GUN = 2;
 
+    /**
+     * Yıldız maden stoğu döngüsü (GERÇEK saat): zenginlik 1 → 5 sa, 2 → 10 sa, 3 → 20 sa.
+     * Ordu bir yıldıza konuşlanınca bu süre boyunca maden çıkarır; süre dolunca stok teslim edilir
+     * ve ordu kendiliğinden eve döner. Uygulama kapalıyken de zaman damgasıyla işler.
+     */
+    public static final int[] DONGU_SAAT = {5, 10, 20};
+
+    public static long donguMs(int zenginlik) {
+        int i = Math.max(1, Math.min(3, zenginlik)) - 1;
+        return DONGU_SAAT[i] * 3600_000L;
+    }
+
     /** Geciken oyuncuya verilen telafi sınırı (dakika). */
     public static final long TELAFI_DAKIKA = 30;
 

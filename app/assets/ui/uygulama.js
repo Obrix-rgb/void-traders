@@ -1083,8 +1083,38 @@
       var o = ordular[i];
       if (o.durum === 'konuslu' && o.gorev === 'yildiz' && Number(o.yildiz) === Number(y.i)) konusluToplam += Number(o.toplam) || 0;
     }
-    if (konusluToplam > 0) s += '<div class="secili-bilgi">Konuşlu ordu: <b>' + say(konusluToplam) + '</b> birlik</div>';
-    if (y.benim) s += '<div class="secili-bilgi" style="color:#a5f3fc">Bu yıldız senin — maden işletiliyor.</div>';
+    if (konusluToplam > 0) {
+      // konuşlu ordunun eve dönüş sayacı
+      var donus = 0;
+      for (var k = 0; k < ordular.length; k++) {
+        var ok0 = ordular[k];
+        if (ok0.durum === 'konuslu' && ok0.gorev === 'yildiz' && Number(ok0.yildiz) === Number(y.i) && Number(ok0.konuslBitis) > 0) {
+          donus = Number(ok0.konuslBitis);
+        }
+      }
+      s += '<div class="secili-bilgi">Konuşlu ordu: <b>' + say(konusluToplam) + '</b> birlik' +
+        (donus > 0 ? ' · eve dönüş: ' + saatEtiketi(donus, 'dönüyor') : '') + '</div>';
+    }
+    var stok = Number(y.stok) || 0;
+    var teslim = Number(y.teslim) || 0;
+    var donguMs = Number(y.donguMs) || 0;
+    var donguBas = Number(y.donguBas) || 0;
+    if (stok > 0) {
+      var bitisTs = donguBas > 0 ? donguBas + donguMs : 0;
+      s += '<div class="secili-bilgi">Maden stoğu: <b>' + say(stok) + ' ' + kacis(kaynakAd(y.maden)) + '</b> yıldızda birikiyor' +
+        (bitisTs > 0 ? ' — teslime ' + saatEtiketi(bitisTs, 'hazır') : '') + '</div>';
+    }
+    if (teslim > 0) {
+      s += '<div class="secili-bilgi" style="color:#fde68a">Teslim bekliyor: <b>' + say(teslim) + ' ' + kacis(kaynakAd(y.maden)) + '</b> — depoda yer açılınca eve gelir</div>';
+    }
+    if (y.benim && stok === 0 && teslim === 0) {
+      s += '<div class="secili-bilgi" style="color:#a5f3fc">Bu yıldız senin — ordu gönder, maden işletsin (' +
+        Math.round(donguMs / 3600000) + ' sa döngü).</div>';
+    }
+    if (stok === 0 && teslim === 0) {
+      s += '<div class="secili-bilgi">Maden döngüsü: <b>' + Math.round(donguMs / 3600000) + ' saat</b> (zenginlik ' + y.zenginlik +
+        ') — ordu bu süre kalır, sonunda stokla birlikte kendiliğinden eve döner. Uygulama kapalıyken de sayaç işler.</div>';
+    }
     var engelli = (kor > Date.now()) && !y.benim;
     s += '<div class="btn-sira" style="margin-top:6px">' +
       '<button class="btn kucuk birincil" data-i="ordu-ac" data-gorev="yildiz" data-y="' + y.i + '"' + (engelli ? ' disabled' : '') + '>Ordu gönder</button>' +
@@ -1150,7 +1180,10 @@
         '<span class="yildiz-nokta" style="background:' + turRenk(y.tur) + ';color:' + turRenk(y.tur) + '"></span>' +
         '<div class="satir-govde"><div class="satir-ad">' + kacis(y.ad) + '</div>' +
         '<div class="satir-alt">' + kacis(turAd(y.tur)) + ' · ' + kacis(kaynakAd(y.maden)) + ' z.' + y.zenginlik + ' · sv.' + y.savunma + '</div></div>' +
-        '<div class="satir-sag">' + yildizSahipEtiketi(y) + ek + '</div></div>';
+        '<div class="satir-sag">' + yildizSahipEtiketi(y) +
+        (Number(y.stok) > 0 ? ' <span class="rozet altin">stok ' + say(y.stok) + '</span>' : '') +
+        (Number(y.teslim) > 0 ? ' <span class="rozet yesil">teslim ' + say(y.teslim) + '</span>' : '') +
+        ek + '</div></div>';
     }
     if ($('gl-liste')) $('gl-liste').innerHTML = h;
     if ($('gl-sayac')) {
@@ -1237,7 +1270,12 @@
       var durumEt = '';
       if (durum === 'yolda') durumEt = '<span class="rozet">yolda</span> <span class="saat" data-ts="' + o.varisTs + '" data-bitti="vardı">' + sure(o.varisTs - Date.now()) + '</span>';
       else if (durum === 'bekliyor') durumEt = '<span class="rozet yesil">hedefte</span> <span class="satir-alt">saldırı emri bekliyor</span>';
-      else if (durum === 'konuslu') durumEt = '<span class="rozet altin">konuşlu</span>' + (o.gorev === 'yildiz' ? ' <span class="satir-alt">maden işletiyor</span>' : '');
+      else if (durum === 'konuslu') durumEt = '<span class="rozet altin">konuşlu</span>' +
+        (o.gorev === 'yildiz'
+          ? (' <span class="satir-alt">maden</span> ' + (Number(o.konuslBitis) > 0
+              ? '<span class="saat" data-ts="' + o.konuslBitis + '" data-bitti="dönüyor">' + sure(Number(o.konuslBitis) - Date.now()) + '</span> <span class="satir-alt">sonra eve döner</span>'
+              : ''))
+          : '');
       else durumEt = '<span class="rozet notr">dönüyor</span> <span class="saat" data-ts="' + o.varisTs + '" data-bitti="vardı">' + sure(o.varisTs - Date.now()) + '</span>';
       var btns = '';
       if (o.benim) {

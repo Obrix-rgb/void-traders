@@ -282,7 +282,7 @@ public final class TestCekirdek {
                 govde("id", "yok3", "gorev", "yildiz", "y", (long) h2, "oyuncu", "", "adet", new long[]{1, 0, 0, 0, 0, 0}), korumaSon)),
                 "koruma bitince ordu yollanabilir");
 
-        // madencilik: konuşlu ordu kaynak üretir
+        // madencilik: konuşlu ordu kaynak çıkarır → YILDIZDA STOK birikir, döngü dolunca eve gelir
         Defter d3 = new Defter(new Bellek());
         d3.galaksiAta("Test-Galaksi");
         d3.ekle(kur(A, "Aurelia", 2, T0));
@@ -292,10 +292,18 @@ public final class TestCekirdek {
         ekle(d3, A, "ordu-yolla", govde("id", "m1", "gorev", "yildiz", "y", (long) h2, "oyuncu", "", "adet", new long[]{60, 0, 0, 0, 0, 0}), t3b);
         long v3 = t3b + sure2;
         d3.ilerlet(v3);
-        d3.ekle(Olay.tek("savas", govde("id", "m1"), A, v3 + 1000));
+        long fetih3 = v3 + 1000;
+        d3.ekle(Olay.tek("savas", govde("id", "m1"), A, fetih3));
         ok(A.dugumId.equals(d3.yildizSahip(h2)), "d3: yildiz alindi");
         int mk = ys[h2].maden;
-        long f3 = v3 + 1001;
+        int zen = ys[h2].zenginlik;
+        ok(Kurallar.donguMs(1) == 5 * 3600_000L && Kurallar.donguMs(2) == 10 * 3600_000L && Kurallar.donguMs(3) == 20 * 3600_000L,
+                "dongu: zenginlik 1→5sa, 2→10sa, 3→20sa");
+        Ordu m1o = d3.ordu("m1");
+        ok(m1o != null && "konuslu".equals(m1o.durum), "d3: ordu yildiza konuslandi");
+        ok(m1o.konuslBitis == fetih3 + Kurallar.donguMs(zen),
+                "d3: kalis suresi = dongu (" + (Kurallar.donguMs(zen) / 3600000L) + " sa)");
+        long f3 = fetih3 + 1;
         ok("ok".equals(ekle(d3, A, "yukselt", govde("b", (long) mk), f3)), "d3: maden binasi yukseltildi (kaynak harcandi)");
         Gezegen once = d3.gezegen(A.dugumId);
         ok(once.kaynak[mk] < once.kap(), "d3: kaynak artik kapasitenin altinda: " + once.kaynak[mk]);
@@ -303,14 +311,37 @@ public final class TestCekirdek {
         d3.ilerlet(t3end);
         Gezegen sonra = d3.gezegen(A.dugumId);
         Defter.Bonus bb = d3.bonus(A.dugumId);
-        double dk = 1.0;
-        long ekBina = (long) Math.floor(24.0 * once.bina[mk] * dk * (1 + bb.kaynak));
-        long ekYildiz = (long) Math.floor(ys[h2].zenginlik * 2.5 * dk * (1 + bb.kaynak));
-        Ordu mo = d3.ordu("m1");
-        long ekMaden = mo == null ? 0 : (long) Math.floor(Asker.madenHizi(mo.adet, once.askerSv) * ys[h2].zenginlik * (1 + bb.maden + bb.kaynak) * dk);
-        long beklenen = Math.min(once.kap(), once.kaynak[mk] + ekBina + ekYildiz + ekMaden);
+        long ekBina = (long) Math.floor(24.0 * once.bina[mk] * 1.0 * (1 + bb.kaynak));
+        long ekYildiz = (long) Math.floor(zen * 2.5 * 1.0 * (1 + bb.kaynak));
+        long ekMaden = (long) Math.floor(Asker.madenHizi(m1o.adet, once.askerSv) * zen * (1 + bb.maden + bb.kaynak) * 1.0);
         ok(ekMaden > 0, "madencilik hizi > 0: " + ekMaden + "/dk");
-        ok(sonra.kaynak[mk] == beklenen, "maden uretimi tam formulle uyusuyor: " + sonra.kaynak[mk] + " == " + beklenen);
+        ok(sonra.kaynak[mk] == Math.min(once.kap(), once.kaynak[mk] + ekBina + ekYildiz),
+                "d3: madencilik dogrudan gezegene yazilmiyor: " + sonra.kaynak[mk]);
+        ok(d3.yildizStok(h2) >= ekMaden, "d3: maden YILDIZ STOGUNDA birikiyor: " + d3.yildizStok(h2));
+        ok(d3.yildizTeslim(h2) == 0, "d3: dongu dolmadan teslim yok");
+
+        // ---- uygulama kapalıymış gibi: tek seferde döngü sonuna atla (saatler sonrası)
+        long bitis3 = m1o.konuslBitis;
+        d3.ilerlet(bitis3 + 1000);
+        Ordu m1b = d3.ordu("m1");
+        ok(m1b != null && "donuyor".equals(m1b.durum), "d3: sure dolunca ordu KENDILIGINDEN donuyor (offline sayac)");
+        ok(m1b.varisTs > bitis3, "d3: eve donus suresi var");
+        ok(d3.yildizStok(h2) == 0, "d3: stok kapaninca teslime gecti: " + d3.yildizStok(h2));
+        long tesl3 = d3.yildizTeslim(h2);
+        ok(tesl3 > ekMaden, "d3: teslim edilecek stok birikti: " + tesl3);
+
+        long varis3 = m1b.varisTs;
+        long garnizonOnce = d3.gezegen(A.dugumId).asker[0];
+        d3.ilerlet(varis3 + 1000);
+        ok(d3.ordu("m1") == null, "d3: ordu eve dondu");
+        ok(d3.gezegen(A.dugumId).asker[0] > garnizonOnce, "d3: donen birlikler garnizona katildi");
+        ok(d3.yildizTeslim(h2) == tesl3, "d3: donen ordu artik maden cikarmiyor (stok sabit)");
+
+        // depoda yer açılınca teslim eve akar
+        long tb3 = varis3 + 5000;
+        ok("ok".equals(ekle(d3, A, "yukselt", govde("b", (long) mk), tb3)), "d3: yukseltme ile depoda yer acildi");
+        d3.ilerlet(tb3 + 10);
+        ok(d3.yildizTeslim(h2) < tesl3, "d3: yer acilinca teslim stogu eve akti: " + d3.yildizTeslim(h2) + " < " + tesl3);
 
         // ============================================================ haraç
         Defter d4 = new Defter(new Bellek());

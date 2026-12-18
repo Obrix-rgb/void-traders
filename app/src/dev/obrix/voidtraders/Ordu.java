@@ -18,6 +18,8 @@ public final class Ordu {
     public String durum = "yolda";
     /** Konuşlanma başlangıcı (maden üretimi bunun üzerinden hesaplanır). */
     public long konuslTs;
+    /** Yıldızdaki kalış bitişi: bu anda ordu kendiliğinden eve döner (0 = süresiz, ör. Merkez). */
+    public long konuslBitis;
     public boolean savasOldu;
     public boolean kazandi;
 
@@ -37,6 +39,7 @@ public final class Ordu {
         o.varisTs = varisTs;
         o.durum = durum;
         o.konuslTs = konuslTs;
+        o.konuslBitis = konuslBitis;
         o.savasOldu = savasOldu;
         o.kazandi = kazandi;
         return o;
@@ -56,6 +59,7 @@ public final class Ordu {
         m.put("varisTs", varisTs);
         m.put("durum", durum);
         m.put("konuslTs", konuslTs);
+        m.put("konuslBitis", konuslBitis);
         m.put("savasOldu", savasOldu);
         m.put("kazandi", kazandi);
         return m;

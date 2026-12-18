@@ -1,11 +1,11 @@
 {
   "surum": 1,
-  "kod": 20000,
-  "ad": "2.0.0",
-  "url": "https://github.com/Obrix-rgb/void-traders/releases/download/v2.0.0/VoidTraders-2.0.0.apk",
-  "sha256": "2b86d07e5f5afb2d9d75a6a7a093a2f1d46dd5fd5803d27de865a42a4af8b93e",
+  "kod": 20001,
+  "ad": "2.0.1",
+  "url": "https://github.com/Obrix-rgb/void-traders/releases/download/v2.0.1/VoidTraders-2.0.1.apk",
+  "sha256": "f298f67336451faf2112680cd3d33b329e95e976ab87fc6bb505a010c1b56468",
   "zorunlu": true,
-  "yayin": "2026-12-16",
-  "notlar": "• 3B (three.js) ve YATAY arayüz: galaksi haritası, gezegen, asker modelleri\n• 40 yıldızlı deterministik galaksi + Galaktik Merkez (yılda bir, yılın son 2 günü hücum penceresi)\n• Asker türleri (Lejyoner, Nişancı, Muhafız, Yıkıcı, Akıncı, Komando), özel güçler, ayrı seviyeler\n• Ordular uzaklığa göre yolda; yıldıza konuşlanıp maden işletme; 7 oyun günü fetih koruması\n• Baskın: ganimet %20 + 1 oyun günü haraç; Kışla ve Kale binaları\n• Çevrimdışı ilerleme (üretim/madencilik), fetih yalnız çevrimiçi\n• UPnP kaldırıldı → gömülü Tor (.onion hidden service) ile farklı ağlar; VT2. davet kodu\n• Askerî güç / servet / yıldız sıralamaları\n• Uygulama içi güncelleme: in-app APK indirme, SHA-256, kurulum; kurulum sonrası APK silinir\n• Çözme anahtarı depoda: anahtar/ (tohum + imza + Coz.java)",
-  "imza": "MEUCIA6ftgOjN2PX/kMMY7E0Hkk+MUQ6uraCkI88MDbQ3gL6AiEA5395wWrI1g0Q6eqa/BPKJmn3a9dVt8iNtXKMwQM15OQ="
+  "yayin": "2026-12-18",
+  "notlar": "• DÜZELTME: 2.0.0 açılışta çöküyordu — R8, manifest'ten çağrılan ApkProvider sınıfını silmişti (ClassNotFoundException). R8 keep kuralları eklendi + derleme kapısı: manifest bileşenleri dex'te yoksa derleme durur.\n• YENİ — Maden stoğu: konuşlu ordu kaynağı doğrudan gezegene yazmaz, YILDIZDA biriktirir.\n• Döngü süresi zenginliğe göre: zenginlik 1 → 5 saat, 2 → 10 saat, 3 → 20 saat.\n• Döngü dolunca stok teslime geçer ve depoda yer oldukça eve akar; ordu kendiliğinden eve döner.\n• Sayaç gerçek zamana bağlı: uygulama kapalıyken de işler (açılınca geçen süre hesaplanır).\n• Arayüz: yıldız kartında maden stoğu/teslime kalan süre, listede stok rozeti, Ordu'da eve dönüş sayacı.",
+  "imza": "MEUCIF5wB2qPJCK7kksq8LVcUFeaoWZCm+iHKeLHhIVDZNZaAiEA1ctTN8HL5mnjMxGJPjl3DylKNJnYbqbN2fhG3lLNsns="
 }

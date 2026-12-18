@@ -103,7 +103,10 @@ Askerî güç, servet ve yıldız sayısı sıralamaları; ittifaklar; galaksi a
 - Asker üretimi: `Kredi[tür]` ₡ + `Malzeme[tür]` kaynak (birim başına); seviye yükseltme: `Kredi[tür]·s`
   + `Malzeme[tür]·s`.
 - Yıldız geliri: sahip olunan her yıldız için `zenginlik × 2,5` kaynak/dk + `zenginlik × 1,5` ₡/dk.
-- Madencilik: konuşlu ordunun `Σ adet·MadenGücü·seviyeÇarpanı × zenginlik` kaynak/dk.
+- Madencilik: konuşlu ordu `Σ adet·MadenGücü·seviyeÇarpanı × zenginlik` kaynak/dk çıkarır ama
+  kaynak **yıldızda birikir**: döngü süresi zenginliğe göre **5 / 10 / 20 saat** (gerçek saat).
+  Döngü dolunca stok **teslim**e geçer (depoda yer oldukça gezegene akar) ve ordu **kendiliğinden
+  eve döner**. Sayaç gerçek zamana bağlıdır: uygulama kapalıyken de işler.
 - Yol: `süre = (mesafe / hız) × 0,75 oyun günü` (en az 4 sn). Mesafe galaktik haritadaki 3B uzaklık.
 
 ---

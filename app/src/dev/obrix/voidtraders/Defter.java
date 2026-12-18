@@ -49,6 +49,12 @@ public final class Defter {
     private String[] yildizSahip = new String[Galaksi.YILDIZ_SAYISI];
     private long[] yildizKoruma = new long[Galaksi.YILDIZ_SAYISI];
     private long[] yildizFetihTs = new long[Galaksi.YILDIZ_SAYISI];
+    /** Yıldızda ordu tarafından çıkarılıp biriken, henüz eve gelmemiş maden (tek kaynak türü). */
+    private long[] yildizStok = new long[Galaksi.YILDIZ_SAYISI];
+    /** Döngüsü dolup teslime hazırlanmış stok (depoda yer açıldıkça gezegene akar). */
+    private long[] yildizTeslim = new long[Galaksi.YILDIZ_SAYISI];
+    /** Yıldızdaki stok döngüsünün başlangıcı (0 = çalışan döngü yok). */
+    private long[] yildizDonguBas = new long[Galaksi.YILDIZ_SAYISI];
     private String merkezSahip = "";
     private long merkezFetihTs;
     private long merkezKoruma;
@@ -183,6 +189,21 @@ public final class Defter {
         return merkezKoruma;
     }
 
+    public synchronized long yildizStok(int i) {
+        if (i < 0 || i >= yildizStok.length) return 0;
+        return yildizStok[i];
+    }
+
+    public synchronized long yildizTeslim(int i) {
+        if (i < 0 || i >= yildizTeslim.length) return 0;
+        return yildizTeslim[i];
+    }
+
+    public synchronized long yildizDonguBas(int i) {
+        if (i < 0 || i >= yildizDonguBas.length) return 0;
+        return yildizDonguBas[i];
+    }
+
     public synchronized long ilkKur() {
         return ilkKur == Long.MAX_VALUE ? 0 : ilkKur;
     }
@@ -305,6 +326,9 @@ public final class Defter {
         yildizSahip = new String[Galaksi.YILDIZ_SAYISI];
         yildizKoruma = new long[Galaksi.YILDIZ_SAYISI];
         yildizFetihTs = new long[Galaksi.YILDIZ_SAYISI];
+        yildizStok = new long[Galaksi.YILDIZ_SAYISI];
+        yildizTeslim = new long[Galaksi.YILDIZ_SAYISI];
+        yildizDonguBas = new long[Galaksi.YILDIZ_SAYISI];
         merkezSahip = "";
         merkezFetihTs = 0;
         merkezKoruma = 0;
@@ -345,12 +369,23 @@ public final class Defter {
                     if (o.sahip.equals(sahip)) {
                         o.durum = "konuslu";
                         o.konuslTs = o.varisTs;
+                        int yi = o.yildiz;
+                        o.konuslBitis = o.varisTs + donguSuresi(yi);
+                        if (yildizDonguBas[yi] == 0) yildizDonguBas[yi] = o.varisTs;
                     } else {
                         o.durum = "bekliyor";
                     }
                 } else {
                     o.durum = "bekliyor";
                 }
+            }
+            // Kalış süresi dolan yıldız ordusu kendiliğinden eve döner (maden stoğu da o an teslime hazırlanır).
+            if ("konuslu".equals(o.durum) && "yildiz".equals(o.gorev) && o.konuslBitis > 0 && ts >= o.konuslBitis) {
+                int yi = o.yildiz;
+                o.durum = "donuyor";
+                o.kalkisTs = o.konuslBitis;
+                o.varisTs = ts + donusSuresi(o);
+                stokBosalt(yi);
             }
             if ("donuyor".equals(o.durum) && ts >= o.varisTs) {
                 Gezegen g = gezegenler.get(o.sahip);
@@ -387,13 +422,20 @@ public final class Defter {
                 ek[y.maden] += (long) Math.floor(y.zenginlik * 2.5 * dk * (1.0 + b.kaynak));
                 krediEk += (long) Math.floor(y.zenginlik * 1.5 * dk * (1.0 + b.kredi));
             }
+            // Madencilik: kaynak gezegene değil YILDIZDAKİ STOĞA birikir (döngü dolunca eve gelir).
+            // Ordunun konuşlu olduğu zaman aralığı [konuslTs, konuslBitis] ile (sonTs, ts] kesişimi sayılır.
             for (Ordu o : ordular.values()) {
-                if (!g.id.equals(o.sahip) || !"konuslu".equals(o.durum) || !"yildiz".equals(o.gorev)) continue;
-                if (o.yildiz < 0 || o.yildiz >= yildizSahip.length) continue;
-                if (!g.id.equals(yildizSahip[o.yildiz])) continue;
-                Galaksi.Yildiz y = ys[o.yildiz];
+                if (!"yildiz".equals(o.gorev) || o.konuslTs <= 0) continue;
+                int yi = o.yildiz;
+                if (yi < 0 || yi >= yildizSahip.length) continue;
+                if (!g.id.equals(yildizSahip[yi])) continue;
+                long bas = Math.max(g.sonTs, o.konuslTs);
+                long bit = Math.min(ts, o.konuslBitis > 0 ? o.konuslBitis : ts);
+                if (bit <= bas) continue;
+                Galaksi.Yildiz y = ys[yi];
                 double hiz = Asker.madenHizi(o.adet, g.askerSv) * y.zenginlik * (1.0 + b.maden + b.kaynak);
-                ek[y.maden] += (long) Math.floor(hiz * dk);
+                long ekS = (long) Math.floor(hiz * (bit - bas) / 60000.0);
+                if (ekS > 0) yildizStok[yi] += ekS;
             }
             if (g.haracAlan != null && !g.haracAlan.isEmpty()) {
                 if (ts >= g.haracBitis) {
@@ -425,6 +467,58 @@ public final class Defter {
                 for (int i = 0; i < 5; i++) a.kaynak[i] = Math.min(cap, a.kaynak[i] + e.getValue()[i]);
             }
         }
+        // ---- yıldız maden stokları: döngü dolunca "teslim"e geçer, depoda yer oldukça eve akar
+        Galaksi.Yildiz[] ysS = Galaksi.uret(galaksi);
+        for (int i = 0; i < yildizStok.length; i++) {
+            String sahip = yildizSahip[i] == null ? "" : yildizSahip[i];
+            if (sahip.isEmpty()) continue;
+            Gezegen g2 = gezegenler.get(sahip);
+            if (g2 == null) continue;
+            long dongu = Kurallar.donguMs(ysS[i].zenginlik);
+            if (yildizStok[i] > 0) {
+                // döngü süresi dolduysa YA DA konuşlu ordu kalmadıysa (çalışan döngü yok) stok teslime geçer
+                boolean bitti = yildizDonguBas[i] > 0 ? ts >= yildizDonguBas[i] + dongu : !konusluVar(i);
+                if (bitti) {
+                    yildizTeslim[i] += yildizStok[i];
+                    yildizStok[i] = 0;
+                    yildizDonguBas[i] = konusluVar(i) ? ts : 0;
+                }
+            }
+            if (yildizTeslim[i] > 0) {
+                int mk = ysS[i].maden;
+                long bosluk = Math.max(0, g2.kap() - g2.kaynak[mk]);
+                long teslim = Math.min(yildizTeslim[i], bosluk);
+                if (teslim > 0) {
+                    g2.kaynak[mk] += teslim;
+                    yildizTeslim[i] -= teslim;
+                }
+            }
+        }
+    }
+
+    /** Yıldızda konuşlu ordu var mı? */
+    private boolean konusluVar(int yi) {
+        for (Ordu o : ordular.values()) {
+            if ("konuslu".equals(o.durum) && "yildiz".equals(o.gorev) && o.yildiz == yi) return true;
+        }
+        return false;
+    }
+
+    /** Yıldızda konuşlu ordu kalmadıysa biriken stok teslime hazırlanır, döngü sıfırlanır. */
+    private void stokBosalt(int yi) {
+        if (yi < 0 || yi >= yildizStok.length) return;
+        if (konusluVar(yi)) return;
+        if (yildizStok[yi] > 0) {
+            yildizTeslim[yi] += yildizStok[yi];
+            yildizStok[yi] = 0;
+        }
+        yildizDonguBas[yi] = 0;
+    }
+
+    /** Yıldızın maden döngüsü: zenginlik 1 → 5 sa, 2 → 10 sa, 3 → 20 sa. */
+    private long donguSuresi(int yi) {
+        Galaksi.Yildiz z = Galaksi.yildiz(galaksi, yi);
+        return Kurallar.donguMs(z == null ? 1 : z.zenginlik);
     }
 
     // ================================================================ OLAYLAR
@@ -583,9 +677,14 @@ public final class Defter {
             } else {
                 sure = geriSuresi(o, ts);
             }
+            boolean konusluydu = "konuslu".equals(o.durum) && "yildiz".equals(o.gorev);
             o.durum = "donuyor";
             o.kalkisTs = ts;
             o.varisTs = ts + sure;
+            if (konusluydu) {
+                if (o.konuslBitis <= 0 || o.konuslBitis > ts) o.konuslBitis = ts;
+                stokBosalt(o.yildiz);
+            }
             akisEkle(ts, g == null ? n : g.ad + " ordusunu geri çağırdı", "ordu");
             return true;
         }
@@ -692,6 +791,8 @@ public final class Defter {
             yildizFetihTs[yi] = ts;
             o.durum = "konuslu";
             o.konuslTs = ts;
+            o.konuslBitis = ts + donguSuresi(yi);
+            if (yildizDonguBas[yi] == 0) yildizDonguBas[yi] = ts;
             o.savasOldu = true;
             o.kazandi = true;
             if (o.toplam() <= 0) ordular.remove(o.id);

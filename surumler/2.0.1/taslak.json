@@ -1,0 +1,9 @@
+{
+  "kod": 20001,
+  "ad": "2.0.1",
+  "url": "https://github.com/Obrix-rgb/void-traders/releases/download/v2.0.1/VoidTraders-2.0.1.apk",
+  "sha256": "f298f67336451faf2112680cd3d33b329e95e976ab87fc6bb505a010c1b56468",
+  "zorunlu": true,
+  "yayin": "2026-12-18",
+  "notlar": "• DÜZELTME: 2.0.0 açılışta çöküyordu — R8, manifest'ten çağrılan ApkProvider sınıfını silmişti (ClassNotFoundException). R8 keep kuralları eklendi + derleme kapısı: manifest bileşenleri dex'te yoksa derleme durur.\n• YENİ — Maden stoğu: konuşlu ordu kaynağı doğrudan gezegene yazmaz, YILDIZDA biriktirir.\n• Döngü süresi zenginliğe göre: zenginlik 1 → 5 saat, 2 → 10 saat, 3 → 20 saat.\n• Döngü dolunca stok teslime geçer ve depoda yer oldukça eve akar; ordu kendiliğinden eve döner.\n• Sayaç gerçek zamana bağlı: uygulama kapalıyken de işler (açılınca geçen süre hesaplanır).\n• Arayüz: yıldız kartında maden stoğu/teslime kalan süre, listede stok rozeti, Ordu'da eve dönüş sayacı."
+}

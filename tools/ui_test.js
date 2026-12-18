@@ -125,7 +125,7 @@ const SABIT = {
   turDeger: [0.06, 0.1, 0.08, 0.08, 0.12, 0.15],
   turRenk: ['#ff7b6b', '#ffd166', '#8ab4ff', '#e8f0ff', '#c084fc', '#ffa94d'],
   merkezBonus: ['Tüm kaynak üretimi +%25', 'Ordu saldırı gücü +%15'],
-  yildizSayisi: 40
+  yildizSayisi: 40, donguSaat: [5, 10, 20]
 };
 
 function ornekYildizlar() {
@@ -136,7 +136,10 @@ function ornekYildizlar() {
       x: (i - 20) * 3, y: 0, z: ((i * 7) % 40 - 20) * 2,
       tur: i % 6, maden: i % 5, zenginlik: 1 + (i % 3), savunma: 200 + (i % 4) * 20,
       sahip: i === 3 ? 'a1b2c3d4e5f6a7b8' : '', korumaBitis: i === 4 ? Date.now() + 600000 : 0,
-      benim: i === 3, gezegenler: ['Yildiz-' + i + ' I']
+      benim: i === 3, gezegenler: ['Yildiz-' + i + ' I'],
+      stok: i === 3 ? 1664 : 0, teslim: i === 3 ? 120 : 0,
+      donguBas: i === 3 ? Date.now() - 600000 : 0,
+      donguMs: (1 + (i % 3)) === 1 ? 18000000 : ((1 + (i % 3)) === 2 ? 36000000 : 72000000)
     });
   }
   return l;
@@ -154,6 +157,7 @@ function dunya(kurulu, ek) {
     merkez: { ad: 'Galaktik Merkez', sahip: '', korumaBitis: 0, fetihTs: 0, savunma: 3000, benim: false },
     ordular: kurulu ? [
       { id: 'o1', sahip: 'a1b2c3d4e5f6a7b8', sahipAd: 'Aurelia', hedefAd: 'Yildiz-4', adet: [20, 0, 0, 0, 0, 0], toplam: 20, gorev: 'yildiz', yildiz: 4, hedef: '', durum: 'bekliyor', kalkisTs: simdi - 120000, varisTs: simdi - 1000, benim: true },
+      { id: 'o3', sahip: 'a1b2c3d4e5f6a7b8', sahipAd: 'Aurelia', hedefAd: 'Yildiz-3', adet: [30, 0, 0, 0, 0, 0], toplam: 30, gorev: 'yildiz', yildiz: 3, hedef: '', durum: 'konuslu', kalkisTs: simdi - 900000, varisTs: simdi - 800000, konuslTs: simdi - 800000, konuslBitis: simdi + 3600000, benim: true },
       { id: 'o2', sahip: 'b2c3d4e5f6a7b8c9', sahipAd: 'Borealis', hedefAd: 'Galaktik Merkez', adet: [5, 0, 0, 0, 0, 0], toplam: 5, gorev: 'merkez', yildiz: -1, hedef: '', durum: 'yolda', kalkisTs: simdi - 1000, varisTs: simdi + 300000, benim: false }
     ] : [],
     zaman: { ilkKur: simdi - 3600000, simdi: simdi, gun: 3, yil: 1, yilGun: 3, hucumAcik: false, hucumSonraki: simdi + 3600000 },
@@ -231,6 +235,15 @@ ok(!dugumler.get('gl-secili').classList.contains('gizli'), 'yıldız seçilince 
 ok(dugumler.get('gl-secili').innerHTML.indexOf('Yildiz-5') >= 0, 'seçili yıldız detayı doğru');
 ok(dugumler.get('gl-secili').innerHTML.indexOf('Ordu gönder') >= 0, 'ordu gönder düğmesi var');
 
+// sahipli yıldız: maden stoğu, teslim ve kalış sayacı
+V._islem('yildiz-sec', { 'data-y': '3' });
+var sd = dugumler.get('gl-secili').innerHTML;
+ok(sd.indexOf('Maden stoğu') >= 0 && sd.indexOf('1.664') >= 0, 'yıldız kartında maden stoğu gösterildi');
+ok(sd.indexOf('Teslim bekliyor') >= 0 && sd.indexOf('120') >= 0, 'teslim bekleyen stok gösterildi');
+ok(sd.indexOf('eve dönüş') >= 0, 'konuşlu ordunun eve dönüş sayacı gösterildi');
+ok(dugumler.get('gl-liste').innerHTML.indexOf('stok 1.664') >= 0, 'yıldız listesinde stok rozeti var');
+ok(dugumler.get('or-detay') !== null, 'ordu paneli hazır');
+
 // ordu gönderme kaplaması
 V._islem('ordu-ac', { 'data-gorev': 'yildiz', 'data-y': '5' });
 ok(!dugumler.get('ordu-kaplama').classList.contains('gizli'), 'ordu kaplaması açıldı');
@@ -252,6 +265,8 @@ ok(dugumler.get('or-detay').innerHTML.indexOf('Lejyoner') >= 0, 'asker detayı L
 ok(dugumler.get('or-detay').innerHTML.indexOf('Kalkan Duvarı') >= 0, 'özel güç adı gösterildi');
 ok(dugumler.get('or-ordular').innerHTML.indexOf('Saldır') >= 0, 'hedefteki ordu için Saldır düğmesi var');
 ok(dugumler.get('or-ordular').innerHTML.indexOf('Geri çağır') >= 0, 'Geri çağır düğmesi var');
+ok(dugumler.get('or-ordular').innerHTML.indexOf('konuşlu') >= 0 && dugumler.get('or-ordular').innerHTML.indexOf('sonra eve döner') >= 0,
+  'konuşlu ordu satırında eve dönüş sayacı var');
 cagrilar.length = 0;
 V._islem('savas', { 'data-id': 'o1' });
 ok((cagri('savas') || [])[1] === 'o1', 'Saldır düğmesi VT.savas("o1") çağırdı');

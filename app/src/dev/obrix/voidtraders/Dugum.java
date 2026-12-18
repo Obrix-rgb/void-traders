@@ -33,8 +33,8 @@ public final class Dugum implements Ag.Dinleyici {
         public String ad = "";
         public String galaksi = "";
         public int renk;
-        public String surum = "2.0.0";
-        public int kod = 20000;
+        public String surum = "2.0.1";
+        public int kod = 20001;
     }
 
     private final Kimlik kimlik;
@@ -1202,6 +1202,10 @@ public final class Dugum implements Ag.Dinleyici {
             m.put("korumaBitis", defter.yildizKoruma(y.i));
             m.put("benim", kimlik.dugumId.equals(sahip));
             m.put("gezegenler", y.gezegenler);
+            m.put("stok", defter.yildizStok(y.i));
+            m.put("teslim", defter.yildizTeslim(y.i));
+            m.put("donguBas", defter.yildizDonguBas(y.i));
+            m.put("donguMs", Kurallar.donguMs(y.zenginlik));
             yildizlar.add(m);
         }
         d.put("yildizlar", yildizlar);
@@ -1295,6 +1299,7 @@ public final class Dugum implements Ag.Dinleyici {
         s.put("turRenk", Galaksi.TUR_RENK);
         s.put("merkezBonus", Galaksi.MERKEZ_BONUS);
         s.put("yildizSayisi", (long) Galaksi.YILDIZ_SAYISI);
+        s.put("donguSaat", Kurallar.DONGU_SAAT);
         return s;
     }
 

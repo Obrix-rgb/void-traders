@@ -69,6 +69,10 @@ cat > yap/r8.pro <<'EOF'
 -keepattributes Exceptions,InnerClasses,Signature,EnclosingMethod,*Annotation*
 -keep class dev.obrix.voidtraders.MainActivity { *; }
 -keep class dev.obrix.voidtraders.Kopru { *; }
+# Manifest'ten çağrılan sınıflar kodda hiç geçmez → R8 bunları "kullanılmıyor" sanıp siler.
+# (2.0.0'da ApkProvider böyle silindi → açılışta ClassNotFoundException çökmesi.)
+-keep class dev.obrix.voidtraders.ApkProvider { *; }
+-keep class dev.obrix.voidtraders.YenilendiAl { *; }
 -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
 -dontwarn android.**
 EOF
@@ -78,6 +82,20 @@ java -cp "$R8_JAR" com.android.tools.r8.R8 \
   --pg-conf yap/r8.pro --pg-map-output yap/mapping.txt \
   --output yap/dex @yap/siniflar.txt
 ls -la yap/dex/classes.dex
+
+# --- kapı: manifest'teki bütün bileşen sınıfları dex'te olmalı (R8 silmiş olamaz) ---
+BILESENLER=$(sed -n 's/.*android:name="\.\([A-Za-z0-9_]*\)".*/\1/p' app/AndroidManifest.xml | sort -u)
+if [ -z "$BILESENLER" ]; then
+  echo "!! manifest'ten bileşen adı okunamadı"
+  exit 1
+fi
+for c in $BILESENLER; do
+  if ! grep -a -q "Ldev/obrix/voidtraders/$c;" yap/dex/classes.dex; then
+    echo "!! R8 bileşeni silmiş: $c (manifest'te var, dex'te yok) — r8.pro keep kuralı eksik"
+    exit 1
+  fi
+  echo "   bileşen dex'te: $c"
+done
 
 echo "==> paketle"
 cp yap/base.apk yap/unsigned.apk
